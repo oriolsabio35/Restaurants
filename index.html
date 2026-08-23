@@ -223,6 +223,29 @@
   }
   .fab-suggest:hover { background: #B45309; }
 
+  /* ---------- Botó i calaix de l'Assistent IA ---------- */
+  .fab-ai {
+    bottom: 96px; right: 24px; width: 52px; height: 52px; font-size: 22px;
+    background: #6366F1; box-shadow: 0 10px 30px rgba(99,102,241,0.4);
+  }
+  .fab-ai:hover { background: #4F46E5; }
+
+  .ai-chat-box {
+    position: fixed; right: 24px; bottom: 160px; width: 340px; max-width: calc(100vw - 48px);
+    height: 440px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg); z-index: 100; display: none; flex-direction: column; overflow: hidden;
+  }
+  .ai-chat-box.show { display: flex; }
+  .ai-header { background: #6366F1; color: #fff; padding: 14px 18px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .ai-header button { background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; }
+  .ai-messages { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+  .ai-msg { padding: 10px 14px; border-radius: var(--radius-sm); line-height: 1.4; max-width: 85%; }
+  .ai-msg.bot { background: var(--bg); color: var(--ink); align-self: flex-start; border: 1px solid var(--line); }
+  .ai-msg.user { background: #6366F1; color: #fff; align-self: flex-end; }
+  .ai-input-area { padding: 10px; border-top: 1px solid var(--line); display: flex; gap: 8px; background: var(--paper); }
+  .ai-input-area input { flex: 1; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13.5px; font-family: 'Inter', sans-serif; }
+  .ai-input-area button { background: #6366F1; color: #fff; border: none; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+
   /* ---------- Modal ---------- */
   .overlay {
     position: fixed; inset: 0; background: rgba(11,15,23,0.6);
@@ -271,7 +294,9 @@
     .controls-row { flex-direction: column; align-items: stretch; }
     select, .toggle-chip { width: 100%; justify-content: center; }
     .fab { right: 20px; bottom: 20px; }
+    .fab-ai { bottom: 92px; right: 20px; }
     .fab-suggest { left: 20px; right: auto; }
+    .ai-chat-box { right: 10px; left: 10px; width: auto; bottom: 150px; }
   }
 </style>
 </head>
@@ -351,8 +376,25 @@
 </div>
 </div>
 
+<!-- Botons flotants -->
 <button class="fab" id="open-add" data-i18n-title="addTitle" title="Afegir restaurant">+</button>
 <button class="fab fab-suggest" id="open-suggest" data-i18n-title="suggestTitle" title="Suggerir un restaurant">💡</button>
+<button class="fab fab-ai" id="open-ai" title="Sommelier IA">🤖</button>
+
+<!-- Calaix del Xat de l'IA -->
+<div class="ai-chat-box" id="ai-chat-box">
+  <div class="ai-header">
+    <span>🤖 Sommelier Paladar</span>
+    <button id="close-ai">✕</button>
+  </div>
+  <div class="ai-messages" id="ai-messages">
+    <div class="ai-msg bot">¡Hola! Soc el teu assistent virtual de Paladar. Què et ve de gust menjar avui? (Ex: *un italià barat a Barcelona*, *una terrassa a la Costa Brava*...)</div>
+  </div>
+  <div class="ai-input-area">
+    <input type="text" id="ai-input" placeholder="Pregunta al sommelier...">
+    <button id="ai-send">➤</button>
+  </div>
+</div>
 
 <div class="overlay" id="overlay">
   <div class="modal">
@@ -408,7 +450,6 @@
         <label data-i18n="labelMaps">Enllaç de Google Maps</label>
         <input type="url" id="f-maps" placeholder="https://maps.google.com/...">
       </div>
-      <!-- NOU CAMP TIKTOK -->
       <div class="field">
         <label data-i18n="labelTikTok">Enllaç de TikTok (opcional)</label>
         <input type="url" id="f-tiktok" placeholder="https://www.tiktok.com/@...">
@@ -1270,6 +1311,58 @@ document.getElementById('roulette-btn').addEventListener('click', () => {
   } else {
     showToast(t('emptyTitle'));
   }
+});
+
+// ---- ASSISTENT IA (SOMMELIER VIRTUAL) ----
+const aiBox = document.getElementById('ai-chat-box');
+document.getElementById('open-ai').addEventListener('click', () => aiBox.classList.toggle('show'));
+document.getElementById('close-ai').addEventListener('click', () => aiBox.classList.remove('show'));
+
+function handleAiMessage() {
+  const input = document.getElementById('ai-input');
+  const txt = input.value.trim().toLowerCase();
+  if (!txt) return;
+
+  const msgContainer = document.getElementById('ai-messages');
+  
+  // Missatge usuari
+  const userDiv = document.createElement('div');
+  userDiv.className = 'ai-msg user';
+  userDiv.textContent = input.value;
+  msgContainer.appendChild(userDiv);
+  input.value = '';
+  msgContainer.scrollTop = msgContainer.scrollHeight;
+
+  // Resposta del Bot buscant a allData
+  setTimeout(() => {
+    const botDiv = document.createElement('div');
+    botDiv.className = 'ai-msg bot';
+
+    const matches = allData.filter(d => {
+      const haystack = `${d.restaurant} ${d.ciutat} ${d.zona} ${d.tipus} ${d.especialitat}`.toLowerCase();
+      return txt.split(' ').some(word => word.length > 2 && haystack.includes(word));
+    });
+
+    if (matches.length > 0) {
+      // Agafem fins a 3 recomanacions
+      const top = matches.slice(0, 3);
+      let reply = `T'he trobat ${matches.length} opcions ideals:\n`;
+      top.forEach(r => {
+        reply += `• <b>${r.restaurant}</b> (${r.zona}) - ${r.tipus} [★ ${r.google || '—'}, ${r.preu_mig ? r.preu_mig + '€' : ''}]\n`;
+      });
+      botDiv.innerHTML = reply;
+    } else {
+      botDiv.textContent = "Ostres, no trobo cap restaurant específic amb aquesta descripció a la guia. Prova a buscar per tipus de cuina (ex: italià, tapes) o zona (ex: Barcelona, Costa Brava).";
+    }
+
+    msgContainer.appendChild(botDiv);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+  }, 400);
+}
+
+document.getElementById('ai-send').addEventListener('click', handleAiMessage);
+document.getElementById('ai-input').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') handleAiMessage();
 });
 
 const SITE_PASSWORD = 'Orisabio5?';
