@@ -223,7 +223,7 @@
   }
   .fab-suggest:hover { background: #B45309; }
 
-  /* ---------- Botó i calaix de l'Assistent IA ---------- */
+  /* ---------- Botó i calaix de l'Assistent IA (Gourmand) ---------- */
   .fab-ai {
     bottom: 96px; right: 24px; width: 52px; height: 52px; font-size: 22px;
     background: #6366F1; box-shadow: 0 10px 30px rgba(99,102,241,0.4);
@@ -231,15 +231,16 @@
   .fab-ai:hover { background: #4F46E5; }
 
   .ai-chat-box {
-    position: fixed; right: 24px; bottom: 160px; width: 340px; max-width: calc(100vw - 48px);
-    height: 440px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    position: fixed; right: 24px; bottom: 160px; width: 360px; max-width: calc(100vw - 48px);
+    height: 460px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg); z-index: 100; display: none; flex-direction: column; overflow: hidden;
   }
   .ai-chat-box.show { display: flex; }
   .ai-header { background: #6366F1; color: #fff; padding: 14px 18px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .ai-header span { display: flex; align-items: center; gap: 8px; }
   .ai-header button { background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; }
   .ai-messages { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
-  .ai-msg { padding: 10px 14px; border-radius: var(--radius-sm); line-height: 1.4; max-width: 85%; }
+  .ai-msg { padding: 10px 14px; border-radius: var(--radius-sm); line-height: 1.4; max-width: 90%; }
   .ai-msg.bot { background: var(--bg); color: var(--ink); align-self: flex-start; border: 1px solid var(--line); }
   .ai-msg.user { background: #6366F1; color: #fff; align-self: flex-end; }
   .ai-input-area { padding: 10px; border-top: 1px solid var(--line); display: flex; gap: 8px; background: var(--paper); }
@@ -379,19 +380,19 @@
 <!-- Botons flotants -->
 <button class="fab" id="open-add" data-i18n-title="addTitle" title="Afegir restaurant">+</button>
 <button class="fab fab-suggest" id="open-suggest" data-i18n-title="suggestTitle" title="Suggerir un restaurant">💡</button>
-<button class="fab fab-ai" id="open-ai" title="Sommelier IA">🤖</button>
+<button class="fab fab-ai" id="open-ai" title="Pregunta a Gourmand">🤖</button>
 
-<!-- Calaix del Xat de l'IA -->
+<!-- Calaix del Xat de l'IA (Gourmand) -->
 <div class="ai-chat-box" id="ai-chat-box">
   <div class="ai-header">
-    <span>🤖 Sommelier Paladar</span>
+    <span>🍷 Gourmand (Sommelier AI)</span>
     <button id="close-ai">✕</button>
   </div>
   <div class="ai-messages" id="ai-messages">
-    <div class="ai-msg bot">¡Hola! Soc el teu assistent virtual de Paladar. Què et ve de gust menjar avui? (Ex: *un italià barat a Barcelona*, *una terrassa a la Costa Brava*...)</div>
+    <div class="ai-msg bot" id="ai-welcome-msg">¡Hola! Soc en Gourmand, el teu sommelier virtual a Paladar. Què et ve de gust menjar avui? (Ex: *un italià barat a Barcelona*, *una terrassa a la Costa Brava*...)</div>
   </div>
   <div class="ai-input-area">
-    <input type="text" id="ai-input" placeholder="Pregunta al sommelier...">
+    <input type="text" id="ai-input" placeholder="Pregunta a Gourmand...">
     <button id="ai-send">➤</button>
   </div>
 </div>
@@ -629,6 +630,10 @@ const I18N = {
     toastInstalled: 'Paladar instal·lat! 🎉',
     geoError: 'No s\'ha pogut obtenir la teva ubicació.',
     sharedToast: 'Enllaç copiat / compartit!',
+    aiWelcome: "¡Hola! Soc en Gourmand, el teu sommelier virtual a Paladar. Què et ve de gust menjar avui? (Ex: *un italià barat a Barcelona*, *una terrassa a la Costa Brava*...)",
+    aiNotFound: "Ostres, no trobo cap restaurant específic amb aquesta descripció a la guia. Prova a buscar per tipus de cuina (ex: italià, tapes) o zona (ex: Barcelona, Costa Brava).",
+    aiMatchIntro: (n) => `T'he trobat ${n} opcions ideals a la guia:\n`,
+    aiInputPlaceholder: "Pregunta a Gourmand...",
   },
   es: {
     gateTitle: '🔒 Contraseña',
@@ -707,6 +712,10 @@ const I18N = {
     toastInstalled: '¡Paladar instalado! 🎉',
     geoError: 'No se ha podido obtener tu ubicación.',
     sharedToast: '¡Enlace copiado / compartido!',
+    aiWelcome: "¡Hola! Soy Gourmand, tu sommelier virtual en Paladar. ¿Qué te apetece comer hoy? (Ej: *un italiano barato en Barcelona*, *una terraza en la Costa Brava*...)",
+    aiNotFound: "Vaya, no encuentro ningún restaurante específico con esa descripción en la guía. Prueba a buscar por tipo de cocina (ej: italiano, tapas) o zona (ej: Barcelona, Costa Brava).",
+    aiMatchIntro: (n) => `¡Te he encontrado ${n} opciones ideales en la guía:\n`,
+    aiInputPlaceholder: "Pregunta a Gourmand...",
   },
   en: {
     gateTitle: '🔒 Password',
@@ -785,6 +794,10 @@ const I18N = {
     toastInstalled: 'Paladar installed! 🎉',
     geoError: 'Could not get your location.',
     sharedToast: 'Link copied / shared!',
+    aiWelcome: "Hello! I'm Gourmand, your virtual sommelier at Paladar. What would you like to eat today? (E.g., *a cheap Italian in Barcelona*, *a terrace on the Costa Brava*...)",
+    aiNotFound: "Sorry, I couldn't find any specific restaurant matching that description in the guide. Try searching by cuisine (e.g. Italian, tapas) or area (e.g. Barcelona, Costa Brava).",
+    aiMatchIntro: (n) => `I found ${n} ideal options in the guide:\n`,
+    aiInputPlaceholder: "Ask Gourmand...",
   }
 };
 
@@ -818,6 +831,10 @@ function applyStaticI18n() {
     el.title = t(el.getAttribute('data-i18n-title'));
   });
   document.getElementById('lang-select').value = currentLang;
+  
+  // Actualitzar missatge de benvinguda de l'IA segons idioma
+  document.getElementById('ai-welcome-msg').textContent = t('aiWelcome');
+  document.getElementById('ai-input').placeholder = t('aiInputPlaceholder');
 }
 
 async function loadData() {
@@ -1313,7 +1330,7 @@ document.getElementById('roulette-btn').addEventListener('click', () => {
   }
 });
 
-// ---- ASSISTENT IA (SOMMELIER VIRTUAL) ----
+// ---- ASSISTENT IA (GOURMAND) MULTILINGÜE ----
 const aiBox = document.getElementById('ai-chat-box');
 document.getElementById('open-ai').addEventListener('click', () => aiBox.classList.toggle('show'));
 document.getElementById('close-ai').addEventListener('click', () => aiBox.classList.remove('show'));
@@ -1333,7 +1350,7 @@ function handleAiMessage() {
   input.value = '';
   msgContainer.scrollTop = msgContainer.scrollHeight;
 
-  // Resposta del Bot buscant a allData
+  // Resposta del Bot (Gourmand) adaptada al idioma actual de la web
   setTimeout(() => {
     const botDiv = document.createElement('div');
     botDiv.className = 'ai-msg bot';
@@ -1344,15 +1361,16 @@ function handleAiMessage() {
     });
 
     if (matches.length > 0) {
-      // Agafem fins a 3 recomanacions
       const top = matches.slice(0, 3);
-      let reply = `T'he trobat ${matches.length} opcions ideals:\n`;
+      let reply = t('aiMatchIntro', matches.length);
       top.forEach(r => {
-        reply += `• <b>${r.restaurant}</b> (${r.zona}) - ${r.tipus} [★ ${r.google || '—'}, ${r.preu_mig ? r.preu_mig + '€' : ''}]\n`;
+        const mapsLink = r.maps_url ? ` [<a href="${r.maps_url}" target="_blank" style="color:var(--accent);">Maps ↗</a>]` : '';
+        const tiktokLink = r.tiktok_url ? ` [<a href="${r.tiktok_url}" target="_blank" style="color:var(--ink);">TikTok 🎬</a>]` : '';
+        reply += `• <b>${r.restaurant}</b> (${r.zona}) — ${r.tipus} [★ ${r.google || '—'}, ${r.preu_mig ? r.preu_mig + '€' : ''}]${mapsLink}${tiktokLink}<br>`;
       });
       botDiv.innerHTML = reply;
     } else {
-      botDiv.textContent = "Ostres, no trobo cap restaurant específic amb aquesta descripció a la guia. Prova a buscar per tipus de cuina (ex: italià, tapes) o zona (ex: Barcelona, Costa Brava).";
+      botDiv.textContent = t('aiNotFound');
     }
 
     msgContainer.appendChild(botDiv);
@@ -1547,7 +1565,7 @@ document.getElementById('review-close-btn').addEventListener('click', () => {
   document.getElementById('review-overlay').classList.remove('show');
 });
 document.getElementById('review-overlay').addEventListener('click', (e) => {
-  if (e.target.id === 'review-overlay') document.getElementById('review-overlay').classList.remove('show');
+  if (e.target.id === 'review-overlay') document.getElementById('review-overlay').classList.add('show');
 });
 
 (async function init() {
@@ -1570,13 +1588,13 @@ window.addEventListener('beforeinstallprompt', (e) => {
   deferredInstallPrompt = e;
   document.getElementById('install-btn').style.display = 'flex';
 });
-document.getElementById('install-btn').addEventListener('click', async () => {
+document.getElementById('install-btn').click = async () => {
   if (!deferredInstallPrompt) return;
   deferredInstallPrompt.prompt();
   await deferredInstallPrompt.userChoice;
   deferredInstallPrompt = null;
   document.getElementById('install-btn').style.display = 'none';
-});
+};
 window.addEventListener('appinstalled', () => {
   document.getElementById('install-btn').style.display = 'none';
   showToast(t('toastInstalled'));
