@@ -3,15 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Paladar — Guia de restaurants a Barcelona i Catalunya</title>
-<meta name="description" content="Descobreix on menjar bé arreu de Catalunya — Barcelona, Costa Brava i molt més. Filtra per zona, tipus de cuina i pressupost, amb valoracions reals de Google i preus estimats per persona.">
+<title>Paladar — Guia gastronòmica de Catalunya</title>
+<meta name="description" content="Descobreix on menjar bé arreu de Catalunya — Barcelona, Costa Brava i molt més.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0D9488">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Paladar">
 
 <!-- Leaflet CSS per al mapa interactiu -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
@@ -24,12 +21,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
-    --bg: #F8F9FA;
+    --bg: #F4F6F8;
     --paper: #FFFFFF;
-    --ink: #111318;
-    --ink-soft: #5C6470;
-    --ink-faint: #949DAE;
-    --line: #E2E6ED;
+    --ink: #0F172A;
+    --ink-soft: #475569;
+    --ink-faint: #94A3B8;
+    --line: #E2E8F0;
     --accent: #0D9488;
     --accent-dark: #0F766E;
     --accent-tint: #F0FDFA;
@@ -40,25 +37,25 @@
     --radius-lg: 24px;
     --radius-md: 16px;
     --radius-sm: 12px;
-    --shadow: 0 4px 20px -2px rgba(17,19,24,0.05);
-    --shadow-lg: 0 20px 40px -10px rgba(17,19,24,0.12);
+    --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 20px 40px -15px rgba(15, 23, 42, 0.1);
   }
   html[data-theme="dark"] {
-    --bg: #0B0F17;
-    --paper: #131B2E;
-    --ink: #F3F4F6;
+    --bg: #090D16;
+    --paper: #111827;
+    --ink: #F9FAFB;
     --ink-soft: #9CA3AF;
     --ink-faint: #4B5563;
-    --line: #1E293B;
+    --line: #1F2937;
     --accent: #2DD4BF;
     --accent-dark: #14B8A6;
-    --accent-tint: rgba(45,212,191,0.1);
+    --accent-tint: rgba(45,212,191,0.08);
     --warn: #FBBF24;
     --warn-tint: rgba(251,191,36,0.1);
     --danger: #F87171;
     --danger-tint: rgba(248,113,113,0.1);
-    --shadow: 0 4px 20px -2px rgba(0,0,0,0.3);
-    --shadow-lg: 0 20px 40px -10px rgba(0,0,0,0.6);
+    --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
   }
   * { box-sizing: border-box; }
   body {
@@ -69,49 +66,51 @@
   .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px 110px; }
   h1, h2, h3, .heading { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-  /* ---------- Topbar Compacta ---------- */
+  /* ---------- Topbar Moderna ---------- */
   .topbar {
     position: sticky; top: 0; z-index: 30;
-    background: color-mix(in srgb, var(--bg) 85%, transparent);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--line);
   }
   .topbar-inner {
     max-width: 1200px; margin: 0 auto; padding: 12px 16px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
   .brand-mark {
-    width: 36px; height: 36px; border-radius: 10px;
+    width: 38px; height: 38px; border-radius: 12px;
     background: var(--accent); color: #fff;
     display: flex; align-items: center; justify-content: center;
-    font-size: 18px; box-shadow: 0 4px 12px rgba(13,148,136,0.3);
+    font-size: 18px; box-shadow: 0 8px 20px rgba(13,148,136,0.25);
   }
-  .brand-name { font-weight: 800; font-size: 17px; letter-spacing: -0.02em; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .brand-name { font-weight: 800; font-size: 18px; letter-spacing: -0.03em; font-family: 'Plus Jakarta Sans', sans-serif; }
   
   .topbar-actions { display: flex; align-items: center; gap: 6px; }
   .theme-toggle {
-    width: 36px; height: 36px; border-radius: 50%;
+    height: 36px; border-radius: 999px;
     border: 1px solid var(--line); background: var(--paper);
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; font-size: 15px; color: var(--ink-soft);
-    transition: transform 0.2s; flex-shrink: 0;
+    cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink-soft);
+    padding: 0 12px; transition: transform 0.2s, border-color 0.2s; flex-shrink: 0;
   }
-  .theme-toggle:hover { transform: scale(1.05); }
+  .theme-toggle:hover { transform: scale(1.03); border-color: var(--accent); color: var(--accent); }
 
   select#lang-select {
-    padding: 6px 24px 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    padding: 6px 28px 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
     border: 1px solid var(--line); background-color: var(--paper); color: var(--ink); cursor: pointer;
+    appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235C6470'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
   }
 
-  /* ---------- Hero / stats ---------- */
-  .hero { padding: 24px 0 16px; }
-  .hero h1 { font-size: 28px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.03em; }
-  .hero p { font-size: 14px; color: var(--ink-soft); margin: 0 0 16px; max-width: 580px; line-height: 1.5; }
+  /* ---------- Hero / Stats ---------- */
+  .hero { padding: 28px 0 16px; }
+  .hero h1 { font-size: 30px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.03em; }
+  .hero p { font-size: 14.5px; color: var(--ink-soft); margin: 0 0 18px; max-width: 600px; line-height: 1.5; }
   .stats { display: flex; gap: 8px; flex-wrap: wrap; }
   .stat-pill {
     background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
-    padding: 7px 12px; display: flex; align-items: baseline; gap: 6px; box-shadow: var(--shadow);
+    padding: 8px 14px; display: flex; align-items: baseline; gap: 6px; box-shadow: var(--shadow);
   }
   .stat-pill .n { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 14px; color: var(--accent); }
   .stat-pill .l { font-size: 11.5px; color: var(--ink-soft); }
@@ -119,9 +118,9 @@
   /* ---------- Controls & Stories Pills ---------- */
   .controls { padding: 8px 0 16px; }
   .controls-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .search-box { flex: 1 1 200px; position: relative; }
+  .search-box { flex: 1 1 220px; position: relative; }
   .search-box input {
-    width: 100%; padding: 10px 14px 10px 38px; border-radius: 999px;
+    width: 100%; padding: 11px 16px 11px 40px; border-radius: 999px;
     border: 1px solid var(--line); background: var(--paper); color: var(--ink);
     font-family: 'Inter', sans-serif; font-size: 13.5px; box-shadow: var(--shadow);
   }
@@ -130,15 +129,15 @@
   .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.5; }
   
   select {
-    padding: 9px 28px 9px 12px; border-radius: 999px; border: 1px solid var(--line);
+    padding: 10px 32px 10px 14px; border-radius: 999px; border: 1px solid var(--line);
     background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 13px;
     appearance: none; box-shadow: var(--shadow); cursor: pointer;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235C6470'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 12px center;
+    background-repeat: no-repeat; background-position: right 14px center;
   }
   
   .toggle-chip {
-    display: flex; align-items: center; gap: 5px; padding: 9px 14px; border-radius: 999px;
+    display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px;
     border: 1px solid var(--line); background: var(--paper); font-size: 13px; cursor: pointer;
     color: var(--ink-soft); user-select: none; white-space: nowrap; box-shadow: var(--shadow);
     transition: all 0.2s;
@@ -147,43 +146,43 @@
   .toggle-chip.active-geo { background: var(--accent-tint); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
 
   /* Píldores ràpides d'estil Stories */
-  .stories-bar { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
+  .stories-bar { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0 14px; scrollbar-width: none; }
   .stories-bar::-webkit-scrollbar { display: none; }
   .story-pill {
-    padding: 6px 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line);
-    font-size: 12.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer; white-space: nowrap;
+    padding: 7px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line);
+    font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; white-space: nowrap;
     box-shadow: var(--shadow); transition: all 0.2s;
   }
-  .story-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .story-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 4px 12px rgba(13,148,136,0.3); }
   
-  .result-count { font-size: 12.5px; color: var(--ink-faint); margin: 2px 4px 14px; font-weight: 500; }
+  .result-count { font-size: 13px; color: var(--ink-faint); margin: 2px 4px 16px; font-weight: 500; }
 
   /* ---------- Mapa ---------- */
-  #map-view { display: none; width: 100%; height: 45vh; border-radius: var(--radius-lg); border: 1px solid var(--line); margin-bottom: 20px; box-shadow: var(--shadow); z-index: 1; }
+  #map-view { display: none; width: 100%; height: 45vh; border-radius: var(--radius-lg); border: 1px solid var(--line); margin-bottom: 20px; box-shadow: var(--shadow-lg); z-index: 1; }
   #map-view.show { display: block; }
 
-  /* ---------- Targetes Professionals ---------- */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  /* ---------- Targetes Professionals Inmersives ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
   .card {
     background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
-    padding: 18px; box-shadow: var(--shadow);
-    display: flex; flex-direction: column; gap: 10px;
+    padding: 20px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 12px;
     position: relative; overflow: hidden;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
   }
-  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
+  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
   
-  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .card-title { font-weight: 800; font-size: 17px; line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .card-title { font-weight: 800; font-size: 18px; line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
   
   .rating-badge {
-    flex-shrink: 0; display: flex; align-items: center; gap: 3px;
+    flex-shrink: 0; display: flex; align-items: center; gap: 4px;
     background: var(--accent-tint); color: var(--accent-dark);
-    padding: 4px 8px; border-radius: 999px; font-weight: 800; font-size: 13px;
+    padding: 5px 10px; border-radius: 999px; font-weight: 800; font-size: 13px;
   }
   
-  .tag-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
-  .tag { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; letter-spacing: -0.01em; }
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+  .tag { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; letter-spacing: -0.01em; }
   .tag.zona { background: var(--accent-tint); color: var(--accent-dark); }
   .tag.tipus { background: var(--bg); color: var(--ink-soft); border: 1px solid var(--line); }
   .tag.chollo { background: var(--warn-tint); color: var(--warn); }
@@ -191,65 +190,68 @@
   .tag.favorite { background: var(--danger-tint); color: var(--danger); }
   
   .esp { font-size: 13.5px; color: var(--ink-soft); line-height: 1.45; margin: 0; }
-  .obs { font-size: 12px; color: var(--danger); background: var(--danger-tint); padding: 8px 10px; border-radius: var(--radius-sm); margin: 0; line-height: 1.35; font-weight: 500; }
+  .obs { font-size: 12px; color: var(--danger); background: var(--danger-tint); padding: 8px 12px; border-radius: var(--radius-sm); margin: 0; line-height: 1.35; font-weight: 500; }
   
   .card-foot {
     display: flex; justify-content: space-between; align-items: center; margin-top: auto;
-    padding-top: 12px; border-top: 1px solid var(--line); gap: 6px; flex-wrap: wrap;
+    padding-top: 14px; border-top: 1px solid var(--line); gap: 8px; flex-wrap: wrap;
   }
   .price { font-size: 13px; color: var(--ink-soft); }
-  .price b { color: var(--ink); font-size: 15px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .price b { color: var(--ink); font-size: 16px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; }
   
-  .card-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%; justify-content: space-between; }
+  .card-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: 100%; justify-content: space-between; }
   .card-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .card-links a, .card-links .share-btn {
-    font-size: 11.5px; font-weight: 700; color: var(--accent-dark); text-decoration: none;
-    background: var(--accent-tint); padding: 5px 9px; border-radius: 999px; transition: background 0.2s; cursor: pointer; border: none;
+    font-size: 12px; font-weight: 700; color: var(--accent-dark); text-decoration: none;
+    background: var(--accent-tint); padding: 6px 12px; border-radius: 999px; transition: background 0.2s; cursor: pointer; border: none;
     white-space: nowrap;
   }
   .card-links a:hover, .card-links .share-btn:hover { background: var(--accent); color: #fff; }
   
-  .card-tools { display: flex; gap: 6px; align-items: center; }
+  .card-tools { display: flex; gap: 8px; align-items: center; }
   .card-tools button {
-    background: none; border: none; cursor: pointer; font-family: 'Inter', sans-serif; padding: 3px 6px;
-    font-size: 12px; font-weight: 600; white-space: nowrap; border-radius: 6px;
+    background: none; border: none; cursor: pointer; font-family: 'Inter', sans-serif; padding: 4px 8px;
+    font-size: 12px; font-weight: 600; white-space: nowrap; border-radius: 8px;
   }
   .card-tools button.del { color: var(--danger); background: var(--danger-tint); }
   .card-tools button.edit { color: var(--ink-soft); background: var(--bg); border: 1px solid var(--line); }
-  .card-tools button.visit-toggle { color: var(--accent-dark); font-size: 15px; }
-  .card-tools button.fav-toggle { color: var(--danger); font-size: 15px; }
+  .card-tools button.visit-toggle { color: var(--accent-dark); font-size: 16px; }
+  .card-tools button.fav-toggle { color: var(--danger); font-size: 16px; }
 
-  /* ---------- Barra de Navegació Inferior (Estil App Nativa) ---------- */
+  /* ---------- Barra de Navegació Inferior Flotant ---------- */
   .bottom-nav {
-    position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
-    background: var(--paper); border-top: 1px solid var(--line);
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    width: min(460px, calc(100vw - 32px)); height: 68px;
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--line); border-radius: 999px;
     display: flex; justify-content: space-around; align-items: center; z-index: 50;
-    box-shadow: 0 -4px 20px rgba(0,0,0,0.06); padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.12); padding-bottom: env(safe-area-inset-bottom);
   }
   .nav-item {
-    background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px;
     color: var(--ink-soft); font-size: 11px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif;
-    transition: color 0.2s;
+    transition: color 0.2s, transform 0.2s;
   }
   .nav-item span.icon { font-size: 20px; }
-  .nav-item.active, .nav-item:hover { color: var(--accent); }
+  .nav-item.active, .nav-item:hover { color: var(--accent); transform: scale(1.05); }
 
   /* ---------- Calaix del Xat de l'IA (Gourmand) ---------- */
   .ai-chat-box {
-    position: fixed; right: 16px; bottom: 76px; width: 340px; max-width: calc(100vw - 32px);
-    height: 400px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    position: fixed; right: 16px; bottom: 96px; width: 360px; max-width: calc(100vw - 32px);
+    height: 440px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg); z-index: 100; display: none; flex-direction: column; overflow: hidden;
   }
   .ai-chat-box.show { display: flex; }
-  .ai-header { background: #6366F1; color: #fff; padding: 12px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; }
-  .ai-header span { display: flex; align-items: center; gap: 6px; }
-  .ai-header button { background: none; border: none; color: #fff; font-size: 15px; cursor: pointer; }
-  .ai-messages { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-  .ai-msg { padding: 9px 12px; border-radius: var(--radius-sm); line-height: 1.4; max-width: 90%; }
+  .ai-header { background: linear-gradient(135deg, #6366F1, #8B5CF6); color: #fff; padding: 14px 18px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14.5px; }
+  .ai-header span { display: flex; align-items: center; gap: 8px; }
+  .ai-header button { background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; opacity: 0.8; transition: opacity 0.2s; }
+  .ai-header button:hover { opacity: 1; }
+  .ai-messages { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+  .ai-msg { padding: 10px 14px; border-radius: var(--radius-sm); line-height: 1.45; max-width: 90%; }
   .ai-msg.bot { background: var(--bg); color: var(--ink); align-self: flex-start; border: 1px solid var(--line); }
   .ai-msg.user { background: #6366F1; color: #fff; align-self: flex-end; }
   
-  /* Animació de "Escribint..." */
   .typing-dots span {
     height: 6px; width: 6px; float: left; margin: 0 2px; background-color: var(--ink-soft);
     border-radius: 50%; display: inline-block; animation: bounce 1.3s linear infinite;
@@ -258,54 +260,53 @@
   .typing-dots span:nth-child(3) { animation-delay: -0.9s; }
   @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
 
-  .ai-input-area { padding: 8px; border-top: 1px solid var(--line); display: flex; gap: 6px; background: var(--paper); }
-  .ai-input-area input { flex: 1; padding: 9px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13px; font-family: 'Inter', sans-serif; }
-  .ai-input-area button { background: #6366F1; color: #fff; border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .ai-input-area { padding: 10px; border-top: 1px solid var(--line); display: flex; gap: 8px; background: var(--paper); }
+  .ai-input-area input { flex: 1; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13.5px; font-family: 'Inter', sans-serif; }
+  .ai-input-area button { background: #6366F1; color: #fff; border: none; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 4px 12px rgba(99,102,241,0.3); }
 
   /* ---------- Modal ---------- */
   .overlay {
-    position: fixed; inset: 0; background: rgba(11,15,23,0.6);
-    backdrop-filter: blur(4px); display: none; align-items: flex-start; justify-content: center;
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+    backdrop-filter: blur(6px); display: none; align-items: flex-start; justify-content: center;
     padding: 30px 16px; z-index: 100; overflow-y: auto;
   }
   .overlay.show { display: flex; }
-  .modal { background: var(--paper); border-radius: var(--radius-lg); max-width: 500px; width: 100%; padding: 28px; box-shadow: var(--shadow-lg); border: 1px solid var(--line); }
-  .modal h2 { font-size: 20px; margin: 0 0 6px; font-weight: 800; letter-spacing: -0.02em; }
-  .modal .modal-sub { font-size: 13px; color: var(--ink-soft); margin: 0 0 20px; }
+  .modal { background: var(--paper); border-radius: var(--radius-lg); max-width: 500px; width: 100%; padding: 32px; box-shadow: var(--shadow-lg); border: 1px solid var(--line); }
+  .modal h2 { font-size: 22px; margin: 0 0 6px; font-weight: 800; letter-spacing: -0.02em; }
+  .modal .modal-sub { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 24px; }
   
-  .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 5px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
   .field input, .field select, .field textarea {
-    width: 100%; padding: 11px 14px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+    width: 100%; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line);
     font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); background: var(--bg);
   }
-  .field textarea { resize: vertical; min-height: 70px; }
-  .field-row { display: flex; gap: 10px; }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field-row { display: flex; gap: 12px; }
   .field-row .field { flex: 1; }
   
-  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-  .btn-secondary { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; cursor: pointer; }
-  .btn-primary { padding: 10px 22px; border-radius: 999px; border: none; background: var(--accent); color: #fff; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 13.5px; cursor: pointer; box-shadow: 0 4px 12px rgba(13,148,136,0.3); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+  .btn-secondary { padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-primary { padding: 11px 24px; border-radius: 999px; border: none; background: var(--accent); color: #fff; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 14px rgba(13,148,136,0.35); }
 
   .toast {
-    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%) translateY(20px);
-    background: var(--ink); color: var(--bg); padding: 10px 20px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--bg); padding: 12px 24px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
     opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 200; box-shadow: var(--shadow-lg);
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* ---------- Password gate ---------- */
-  #gate-overlay { position: fixed; inset: 0; background: rgba(11,15,23,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 500; padding: 20px; }
+  #gate-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.75); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 500; padding: 20px; }
   #gate-overlay.hidden { display: none; }
-  .gate-box { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 32px 24px; max-width: 340px; width: 100%; box-shadow: var(--shadow-lg); text-align: center; }
-  .gate-box h2 { font-size: 20px; margin: 0 0 6px; font-weight: 800; }
-  .gate-box p { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 16px; }
-  .gate-box input { width: 100%; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 15px; margin-bottom: 12px; text-align: center; }
-  .gate-box button { width: 100%; padding: 12px; border-radius: var(--radius-sm); border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(13,148,136,0.3); }
-  .gate-box .gate-error { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 16px; font-weight: 600; }
+  .gate-box { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 36px 28px; max-width: 360px; width: 100%; box-shadow: var(--shadow-lg); text-align: center; }
+  .gate-box h2 { font-size: 22px; margin: 0 0 6px; font-weight: 800; }
+  .gate-box p { font-size: 14px; color: var(--ink-soft); margin: 0 0 18px; }
+  .gate-box input { width: 100%; padding: 13px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 16px; margin-bottom: 14px; text-align: center; }
+  .gate-box button { width: 100%; padding: 13px; border-radius: var(--radius-sm); border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 14.5px; cursor: pointer; box-shadow: 0 4px 14px rgba(13,148,136,0.35); }
+  .gate-box .gate-error { color: var(--danger); font-size: 13.5px; margin-top: 12px; min-height: 18px; font-weight: 600; }
 
   @media (max-width: 640px) {
-    .hero h1 { font-size: 24px; }
+    .hero h1 { font-size: 26px; }
     .controls-row { flex-direction: column; align-items: stretch; }
     select, .toggle-chip { width: 100%; justify-content: center; }
   }
@@ -321,7 +322,7 @@
       <input type="password" id="gate-password" data-i18n-placeholder="gatePasswordPlaceholder" placeholder="Contrasenya" autocomplete="off">
       <button type="submit" data-i18n="gateConfirm">Confirmar</button>
       <div class="gate-error" id="gate-error"></div>
-      <a href="#" id="gate-cancel" data-i18n="cancel" style="display:block;margin-top:12px;font-size:13px;color:var(--ink-soft);text-decoration:none;">Cancel·lar</a>
+      <a href="#" id="gate-cancel" data-i18n="cancel" style="display:block;margin-top:14px;font-size:13.5px;color:var(--ink-soft);text-decoration:none;">Cancel·lar</a>
     </form>
   </div>
 </div>
@@ -333,16 +334,16 @@
       <div class="brand-name">PALADAR</div>
     </div>
     <div class="topbar-actions">
-      <button class="theme-toggle" id="map-toggle-btn" title="Veure mapa" style="width:auto;border-radius:999px;padding:0 10px;font-size:12px;font-weight:700;">🗺️</button>
-      <button class="theme-toggle" id="install-btn" title="Instal·lar l'app" style="display:none;width:auto;border-radius:999px;padding:0 10px;font-size:12px;font-weight:700;color:var(--accent-dark);background:var(--accent-tint);border-color:var(--accent);">📲</button>
-      <button class="theme-toggle" id="backup-btn" title="Còpia seguretat" style="font-size:13px;">💾</button>
-      <button class="theme-toggle" id="review-btn" title="Suggeriments" style="font-size:13px;position:relative;">📥<span id="review-badge" style="display:none;position:absolute;top:-3px;right:-3px;background:var(--danger);color:#fff;border-radius:999px;font-size:9px;font-weight:800;min-width:14px;height:14px;line-height:14px;text-align:center;padding:0 2px;"></span></button>
+      <button class="theme-toggle" id="map-toggle-btn" title="Veure mapa"><span data-i18n="mapBtnText">🗺️ Mapa</span></button>
+      <button class="theme-toggle" id="install-btn" title="Instal·lar l'app" style="display:none;color:var(--accent-dark);background:var(--accent-tint);border-color:var(--accent);"><span data-i18n="installBtn">📲 Instal·la</span></button>
+      <button class="theme-toggle" id="backup-btn" data-i18n-title="backupTitle" title="Descarregar còpia de seguretat">💾</button>
+      <button class="theme-toggle" id="review-btn" data-i18n-title="reviewBtnTitle" title="Suggeriments" style="position:relative;">📥<span id="review-badge" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:999px;font-size:9px;font-weight:800;min-width:14px;height:14px;line-height:14px;text-align:center;padding:0 2px;"></span></button>
       <select id="lang-select" title="Idioma">
         <option value="ca">CA</option>
         <option value="es">ES</option>
         <option value="en">EN</option>
       </select>
-      <button class="theme-toggle" id="theme-toggle" title="Canviar tema">🌙</button>
+      <button class="theme-toggle" id="theme-toggle" data-i18n-title="themeTitle" title="Canviar tema">🌙</button>
     </div>
   </div>
 </div>
@@ -351,7 +352,7 @@
 <div class="wrap">
 
   <div class="hero">
-    <h1 id="hero-title">Paladar</h1>
+    <h1>Paladar</h1>
     <p data-i18n="heroSubtitle">Una guia de restaurants arreu de Catalunya — Barcelona, Costa Brava i molt més — amb valoracions reals de Google i preu estimat per persona.</p>
     <div class="stats">
       <div class="stat-pill"><span class="n" id="stat-total">0</span><span class="l" data-i18n="statRestaurants">restaurants</span></div>
@@ -377,17 +378,17 @@
       </select>
       <div class="toggle-chip" id="chollo-toggle" data-i18n="cholloToggle">💎 Només chollos</div>
       <div class="toggle-chip" id="geo-toggle" data-i18n="geoToggle">📍 Prop de mi</div>
-      <div class="toggle-chip" id="roulette-btn" style="background:var(--ink);color:var(--bg);border-color:var(--ink);">🎲 Tria per mi</div>
+      <div class="toggle-chip" id="roulette-btn" style="background:var(--ink);color:var(--bg);border-color:var(--ink);" data-i18n="rouletteBtn">🎲 Tria per mi</div>
     </div>
 
     <!-- Píldores ràpides d'estil Stories -->
     <div class="stories-bar" id="stories-bar">
-      <div class="story-pill active" data-filter="all">🌟 Tots</div>
-      <div class="story-pill" data-filter="chollo">💎 Top Chollos</div>
+      <div class="story-pill active" data-filter="all" data-i18n="storyAll">🌟 Tots</div>
+      <div class="story-pill" data-filter="chollo" data-i18n="storyChollo">💎 Top Chollos</div>
       <div class="story-pill" data-filter="barcelona">🏙️ Barcelona</div>
       <div class="story-pill" data-filter="costa brava">🌊 Costa Brava</div>
-      <div class="story-pill" data-filter="tapes">🍢 Tapes</div>
-      <div class="story-pill" data-filter="italià">🍕 Italià</div>
+      <div class="story-pill" data-filter="tapes" data-i18n="storyTapas">🍢 Tapes</div>
+      <div class="story-pill" data-filter="italià" data-i18n="storyItalian">🍕 Italià</div>
     </div>
   </div>
 
@@ -397,37 +398,37 @@
 </div>
 </div>
 
-<!-- Barra de Navegació Inferior (App Nativa UX) -->
+<!-- Barra de Navegació Inferior Flotant -->
 <nav class="bottom-nav">
   <button class="nav-item active" id="nav-explore">
     <span class="icon">🧭</span>
-    <span>Explorar</span>
+    <span data-i18n="navExplore">Explorar</span>
   </button>
   <button class="nav-item" id="nav-favorites">
     <span class="icon">❤️</span>
-    <span>Favorits</span>
+    <span data-i18n="navFavorites">Favorits</span>
   </button>
   <button class="nav-item" id="nav-ai">
     <span class="icon">🤖</span>
-    <span>Gourmand</span>
+    <span data-i18n="navAi">Gourmand</span>
   </button>
   <button class="nav-item" id="nav-add">
     <span class="icon">➕</span>
-    <span>Afegir</span>
+    <span data-i18n="navAdd">Afegir</span>
   </button>
 </nav>
 
 <!-- Calaix del Xat de l'IA (Gourmand) -->
 <div class="ai-chat-box" id="ai-chat-box">
   <div class="ai-header">
-    <span>🍷 Gourmand (Sommelier AI)</span>
+    <span>🍷 Gourmand (Asistent & Sommelier)</span>
     <button id="close-ai">✕</button>
   </div>
   <div class="ai-messages" id="ai-messages">
-    <div class="ai-msg bot" id="ai-welcome-msg">¡Hola! Soc en Gourmand, el teu sommelier virtual a Paladar. Què et ve de gust menjar avui?</div>
+    <div class="ai-msg bot" id="ai-welcome-msg" data-i18n="aiWelcome">¡Hola! Soc en Gourmand, el teu sommelier i assistent virtual a Paladar. Què et ve de gust menjar avui o tens algun dubte sobre l'app?</div>
   </div>
   <div class="ai-input-area">
-    <input type="text" id="ai-input" placeholder="Pregunta a Gourmand...">
+    <input type="text" id="ai-input" data-i18n-placeholder="aiInputPlaceholder" placeholder="Pregunta a Gourmand...">
     <button id="ai-send">➤</button>
   </div>
 </div>
@@ -444,19 +445,16 @@
       <div class="field-row">
         <div class="field">
           <label data-i18n="labelCity">Ciutat *</label>
-          <input type="text" id="f-ciutat" required data-i18n-placeholder="phCity" placeholder="Ex: Barcelona" list="cities-list">
-          <datalist id="cities-list"></datalist>
+          <input type="text" id="f-ciutat" required data-i18n-placeholder="phCity" placeholder="Ex: Barcelona">
         </div>
         <div class="field">
           <label data-i18n="labelZone">Zona *</label>
-          <input type="text" id="f-zona" required data-i18n-placeholder="phZone" placeholder="Ex: Barcelona ciutat" list="zones-list">
-          <datalist id="zones-list"></datalist>
+          <input type="text" id="f-zona" required data-i18n-placeholder="phZone" placeholder="Ex: Barcelona ciutat">
         </div>
       </div>
       <div class="field">
         <label data-i18n="labelType">Tipus de cuina *</label>
-        <input type="text" id="f-tipus" required data-i18n-placeholder="phType" placeholder="Ex: Italià" list="types-list">
-        <datalist id="types-list"></datalist>
+        <input type="text" id="f-tipus" required data-i18n-placeholder="phType" placeholder="Ex: Italià">
       </div>
       <div class="field">
         <label data-i18n="labelSpecialty">Especialitat / plat recomanat</label>
@@ -474,11 +472,11 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label>Latitud (opcional)</label>
+          <label data-i18n="labelLat">Latitud (opcional)</label>
           <input type="number" id="f-lat" step="any" placeholder="41.3851">
         </div>
         <div class="field">
-          <label>Longitud (opcional)</label>
+          <label data-i18n="labelLon">Longitud (opcional)</label>
           <input type="number" id="f-lon" step="any" placeholder="2.1734">
         </div>
       </div>
@@ -502,46 +500,6 @@
   </div>
 </div>
 
-<div class="overlay" id="suggest-overlay">
-  <div class="modal">
-    <h2 data-i18n="suggestModalTitle">Suggerir un restaurant</h2>
-    <p class="modal-sub" data-i18n="suggestModalSub">L'afegirem a la llista de suggeriments per revisar-lo.</p>
-    <form id="suggest-form">
-      <div class="field">
-        <label data-i18n="labelName">Nom del restaurant *</label>
-        <input type="text" id="s-restaurant" required data-i18n-placeholder="phName" placeholder="Ex: Can Culleretes">
-      </div>
-      <div class="field">
-        <label data-i18n="labelCity">Ciutat</label>
-        <input type="text" id="s-ciutat" data-i18n-placeholder="phCity" placeholder="Ex: Barcelona">
-      </div>
-      <div class="field">
-        <label data-i18n="suggestLabelComment">Per què el recomanes?</label>
-        <textarea id="s-comment" data-i18n-placeholder="suggestPhComment" placeholder="Ex: Fan una paella boníssima i no és car"></textarea>
-      </div>
-      <div class="field">
-        <label data-i18n="suggestLabelContact">El teu nom o contacte (opcional)</label>
-        <input type="text" id="s-contact" data-i18n-placeholder="suggestPhContact" placeholder="Per si vols que t'ho agraeixi">
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn-secondary" id="suggest-cancel-btn" data-i18n="cancel">Cancel·lar</button>
-        <button type="submit" class="btn-primary" id="suggest-save-btn" data-i18n="suggestSendBtn">Enviar suggeriment</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<div class="overlay" id="review-overlay">
-  <div class="modal" style="max-width:640px;">
-    <h2 data-i18n="reviewTitle">Suggeriments pendents</h2>
-    <p class="modal-sub" data-i18n="reviewSub">Restaurants que ha suggerit la gent.</p>
-    <div id="review-list" style="max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;"></div>
-    <div class="modal-actions">
-      <button type="button" class="btn-secondary" id="review-close-btn" data-i18n="cancel">Cancel·lar</button>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
 
 <script>
@@ -559,7 +517,7 @@ let leafletMap = null;
 let leafletMarkers = [];
 let aiConversationMemory = [];
 let activeStoryFilter = 'all';
-let viewMode = 'explore'; // 'explore' o 'favorites'
+let viewMode = 'explore';
 
 const USER_PREFS_KEY = 'paladar-prefs';
 
@@ -610,10 +568,18 @@ const I18N = {
     sortName: 'Nom (A-Z)',
     cholloToggle: '💎 Només chollos',
     geoToggle: '📍 Prop de mi',
-    mapBtnText: 'Mapa',
+    mapBtnText: '🗺️ Mapa',
+    rouletteBtn: '🎲 Tria per mi',
+    storyAll: '🌟 Tots',
+    storyChollo: '💎 Top Chollos',
+    storyTapas: '🍢 Tapes',
+    storyItalian: '🍕 Italià',
+    navExplore: 'Explorar',
+    navFavorites: 'Favorits',
+    navAi: 'Gourmand',
+    navAdd: 'Afegir',
     resultAll: (n) => `Mostrant els ${n} restaurants`,
     resultFiltered: (n, total) => `${n} de ${total} restaurants`,
-    addTitle: 'Afegir restaurant',
     modalAddTitle: 'Afegir restaurant',
     modalEditTitle: 'Editar restaurant',
     modalSub: 'Es guardarà automàticament a Paladar.',
@@ -629,18 +595,18 @@ const I18N = {
     phSpecialty: 'Ex: Pasta fresca casolana',
     labelRating: 'Valoració Google (0-5)',
     labelPrice: 'Preu mitjà (€/pers.)',
+    labelLat: 'Latitud (opcional)',
+    labelLon: 'Longitud (opcional)',
     labelMaps: 'Enllaç de Google Maps',
     labelTikTok: 'Enllaç de TikTok (opcional)',
     labelObs: 'Observacions',
     phObs: 'Notes, avisos, coses a tenir en compte...',
     saveBtn: 'Desar restaurant',
     updateBtn: 'Actualitzar restaurant',
-    saving: 'Desant...',
-    updating: 'Actualitzant...',
     mapLink: 'Com arribar ↗',
     shareBtn: 'Compartir ↗',
-    visitTitle: 'Marcar com a visitat (només per a tu)',
-    favTitle: 'Marcar com a preferit (només per a tu)',
+    visitTitle: 'Marcar com a visitat',
+    favTitle: 'Marcar com a preferit',
     editBtn: 'Editar',
     delBtn: 'Eliminar',
     tagChollo: '💎 Chollo',
@@ -652,30 +618,17 @@ const I18N = {
     toastNoData: 'Encara no hi ha dades carregades.',
     toastBackup: (n) => `Còpia de seguretat descarregada (${n} restaurants)`,
     toastLoadError: 'No s\'han pogut carregar les dades.',
-    toastSaveError: 'No s\'ha pogut desar. Revisa la connexió.',
-    toastUpdateError: 'No s\'ha pogut actualitzar.',
+    toastSaveError: 'No s\'ha pogut desar.',
     toastDeleteError: 'No s\'ha pogut eliminar.',
     toastDeleted: 'Restaurant eliminat',
     toastUpdated: (name) => `${name} actualitzat`,
     toastAdded: (name) => `${name} afegit a Paladar`,
-    toastInstalled: 'Paladar instal·lat! 🎉',
-    geoError: 'No s\'ha pogut obtenir la teva ubicació.',
-    sharedToast: 'Enllaç copiat / compartit!',
-    aiWelcome: "¡Hola! Soc en Gourmand, el teu sommelier virtual a Paladar. Què et ve de gust menjar avui?",
-    aiNotFound: "Ostres, no trobo cap restaurant específic amb aquesta descripció a la guia. Prova amb un altre criteri.",
+    aiWelcome: "¡Hola! Soc en Gourmand, el teu sommelier i assistent virtual a Paladar. Què et ve de gust menjar avui o tens algun dubte sobre l'app?",
+    aiHelloReply: "¡Hola! Estic encantat d'ajudar-te. Pots preguntar-me per restaurants, o dubtes sobre com utilitzar Paladar (com afegir llocs, què és un chollo, etc.). Què vols saber?",
+    aiHelpApp: "🔧 <b>Ajuda de Paladar:</b><br>• <b>Afegir:</b> Prem el botó '+' de baix. Et demanarà contrasenya.<br>• <b>Chollos:</b> Són llocs amb Google ≥ 4.6 i preu ≤ 30€.<br>• <b>Favorits:</b> Prem el cor en qualsevol targeta.<br>• <b>Còpia de seguretat:</b> Prem el botó '💾' a dalt a la dreta.",
+    aiNotFound: "Ostres, no trobo cap restaurant específic amb aquesta descripció a la guia. Prova amb un altre criteri o pregunta'm com funciona l'app.",
     aiMatchIntro: (n) => `T'he trobat ${n} opcions ideals:\n`,
-    aiInputPlaceholder: "Pregunta a Gourmand...",
-    suggestModalTitle: 'Suggerir un restaurant',
-    suggestModalSub: "L'afegirem a la llista de suggeriments per revisar-lo.",
-    suggestLabelComment: 'Per què el recomanes?',
-    suggestLabelContact: 'El teu nom o contacte (opcional)',
-    suggestSendBtn: 'Enviar suggeriment',
-    reviewTitle: 'Suggeriments pendents',
-    reviewSub: 'Restaurants que ha suggerit la gent.',
-    reviewEmpty: 'No hi ha suggeriments pendents.',
-    reviewAddBtn: 'Afegir a Paladar',
-    reviewDismissBtn: 'Descartar',
-    reviewDismissConfirm: 'Vols descartar aquest suggeriment?'
+    aiInputPlaceholder: "Pregunta a Gourmand..."
   },
   es: {
     gateTitle: '🔒 Contraseña',
@@ -702,10 +655,18 @@ const I18N = {
     sortName: 'Nombre (A-Z)',
     cholloToggle: '💎 Solo chollos',
     geoToggle: '📍 Cerca de mí',
-    mapBtnText: 'Mapa',
+    mapBtnText: '🗺️ Mapa',
+    rouletteBtn: '🎲 Elige por mí',
+    storyAll: '🌟 Todos',
+    storyChollo: '💎 Top Chollos',
+    storyTapas: '🍢 Tapas',
+    storyItalian: '🍕 Italiano',
+    navExplore: 'Explorar',
+    navFavorites: 'Favoritos',
+    navAi: 'Gourmand',
+    navAdd: 'Añadir',
     resultAll: (n) => `Mostrando los ${n} restaurantes`,
     resultFiltered: (n, total) => `${n} de ${total} restaurantes`,
-    addTitle: 'Añadir restaurante',
     modalAddTitle: 'Añadir restaurante',
     modalEditTitle: 'Editar restaurante',
     modalSub: 'Se guardará automáticamente en Paladar.',
@@ -721,18 +682,18 @@ const I18N = {
     phSpecialty: 'Ej: Pasta fresca casera',
     labelRating: 'Valoración Google (0-5)',
     labelPrice: 'Precio medio (€/pers.)',
+    labelLat: 'Latitud (opcional)',
+    labelLon: 'Longitud (opcional)',
     labelMaps: 'Enlace de Google Maps',
     labelTikTok: 'Enlace de TikTok (opcional)',
     labelObs: 'Observaciones',
     phObs: 'Notas, avisos, cosas a tener en cuenta...',
     saveBtn: 'Guardar restaurante',
     updateBtn: 'Actualizar restaurante',
-    saving: 'Guardando...',
-    updating: 'Actualizando...',
     mapLink: 'Cómo llegar ↗',
     shareBtn: 'Compartir ↗',
-    visitTitle: 'Marcar como visitado (solo para ti)',
-    favTitle: 'Marcar como favorito (solo para ti)',
+    visitTitle: 'Marcar como visitado',
+    favTitle: 'Marcar como favorito',
     editBtn: 'Editar',
     delBtn: 'Eliminar',
     tagChollo: '💎 Chollo',
@@ -744,30 +705,17 @@ const I18N = {
     toastNoData: 'Todavía no hay datos cargados.',
     toastBackup: (n) => `Copia de seguridad descargada (${n} restaurantes)`,
     toastLoadError: 'No se han podido cargar los datos.',
-    toastSaveError: 'No se ha podido guardar. Revisa la conexión.',
-    toastUpdateError: 'No se ha podido actualizar.',
+    toastSaveError: 'No se ha podido guardar.',
     toastDeleteError: 'No se ha podido eliminar.',
     toastDeleted: 'Restaurante eliminado',
     toastUpdated: (name) => `${name} actualizado`,
     toastAdded: (name) => `${name} añadido a Paladar`,
-    toastInstalled: '¡Paladar instalado! 🎉',
-    geoError: 'No se ha podido obtener tu ubicación.',
-    sharedToast: '¡Enlace copiado / compartido!',
-    aiWelcome: "¡Hola! Soy Gourmand, tu sommelier virtual en Paladar. ¿Qué te apetece comer hoy?",
-    aiNotFound: "Vaya, no encuentro ningún restaurante específico con esa descripción en la guía. Prueba con otro criterio.",
+    aiWelcome: "¡Hola! Soy Gourmand, tu sommelier y asistente virtual en Paladar. ¿Qué te apetece comer hoy o tienes alguna duda sobre la app?",
+    aiHelloReply: "¡Hola! Estoy encantado de ayudarte. Puedes preguntarme por restaurantes o dudas sobre cómo usar Paladar (cómo añadir sitios, qué es un chollo, etc.). ¿Qué deseas saber?",
+    aiHelpApp: "🔧 <b>Ayuda de Paladar:</b><br>• <b>Añadir:</b> Pulsa el botón '+' inferior. Pedirá contraseña.<br>• <b>Chollos:</b> Sitios con Google ≥ 4.6 y precio ≤ 30€.<br>• <b>Favoritos:</b> Pulsa el corazón en cualquier tarjeta.<br>• <b>Copia de seguridad:</b> Pulsa el botón '💾' arriba a la derecha.",
+    aiNotFound: "Vaya, no encuentro ningún restaurante específico con esa descripción en la guía. Prueba con otro criterio o pregúntame cómo funciona la app.",
     aiMatchIntro: (n) => `¡Te he encontrado ${n} opciones ideales:\n`,
-    aiInputPlaceholder: "Pregunta a Gourmand...",
-    suggestModalTitle: 'Sugerir un restaurante',
-    suggestModalSub: 'Lo añadiremos a la lista de sugerencias para revisarlo.',
-    suggestLabelComment: '¿Por qué lo recomiendas?',
-    suggestLabelContact: 'Tu nombre o contacto (opcional)',
-    suggestSendBtn: 'Enviar sugerencia',
-    reviewTitle: 'Sugerencias pendientes',
-    reviewSub: 'Restaurantes sugeridos por la gente.',
-    reviewEmpty: 'No hay sugerencias pendientes.',
-    reviewAddBtn: 'Añadir a Paladar',
-    reviewDismissBtn: 'Descartar',
-    reviewDismissConfirm: '¿Quieres descartar esta sugerencia?'
+    aiInputPlaceholder: "Pregunta a Gourmand..."
   },
   en: {
     gateTitle: '🔒 Password',
@@ -794,10 +742,18 @@ const I18N = {
     sortName: 'Name (A-Z)',
     cholloToggle: '💎 Best value only',
     geoToggle: '📍 Near me',
-    mapBtnText: 'Map',
+    mapBtnText: '🗺️ Map',
+    rouletteBtn: '🎲 Pick for me',
+    storyAll: '🌟 All',
+    storyChollo: '💎 Top Values',
+    storyTapas: '🍢 Tapas',
+    storyItalian: '🍕 Italian',
+    navExplore: 'Explore',
+    navFavorites: 'Favorites',
+    navAi: 'Gourmand',
+    navAdd: 'Add',
     resultAll: (n) => `Showing all ${n} restaurants`,
     resultFiltered: (n, total) => `${n} of ${total} restaurants`,
-    addTitle: 'Add restaurant',
     modalAddTitle: 'Add restaurant',
     modalEditTitle: 'Edit restaurant',
     modalSub: "This will be saved automatically to Paladar.",
@@ -813,18 +769,18 @@ const I18N = {
     phSpecialty: 'E.g.: Homemade fresh pasta',
     labelRating: 'Google rating (0-5)',
     labelPrice: 'Average price (€/person)',
+    labelLat: 'Latitude (optional)',
+    labelLon: 'Longitude (optional)',
     labelMaps: 'Google Maps link',
     labelTikTok: 'TikTok link (optional)',
     labelObs: 'Notes',
     phObs: 'Notes, warnings, things to keep in mind...',
     saveBtn: 'Save restaurant',
     updateBtn: 'Update restaurant',
-    saving: 'Saving...',
-    updating: 'Updating...',
     mapLink: 'Directions ↗',
     shareBtn: 'Share ↗',
-    visitTitle: 'Mark as visited (local)',
-    favTitle: 'Mark as favorite (local)',
+    visitTitle: 'Mark as visited',
+    favTitle: 'Mark as favorite',
     editBtn: 'Edit',
     delBtn: 'Delete',
     tagChollo: '💎 Best value',
@@ -836,30 +792,17 @@ const I18N = {
     toastNoData: 'No data loaded yet.',
     toastBackup: (n) => `Backup downloaded (${n} restaurants)`,
     toastLoadError: 'Could not load the data.',
-    toastSaveError: 'Could not save. Check your connection.',
-    toastUpdateError: 'Could not update.',
+    toastSaveError: 'Could not save.',
     toastDeleteError: 'Could not delete.',
     toastDeleted: 'Restaurant deleted',
     toastUpdated: (name) => `${name} updated`,
     toastAdded: (name) => `${name} added to Paladar`,
-    toastInstalled: 'Paladar installed! 🎉',
-    geoError: 'Could not get your location.',
-    sharedToast: 'Link copied / shared!',
-    aiWelcome: "Hello! I'm Gourmand, your virtual sommelier at Paladar. What would you like to eat today?",
-    aiNotFound: "Sorry, I couldn't find any specific restaurant matching that description. Try another criteria.",
+    aiWelcome: "Hello! I'm Gourmand, your sommelier and virtual assistant at Paladar. What would you like to eat today or do you have any questions about the app?",
+    aiHelloReply: "Hello! I'm delighted to help. You can ask me about restaurants or how to use Paladar (adding places, what a best-value spot is, etc.). What would you like to know?",
+    aiHelpApp: "🔧 <b>Paladar Help:</b><br>• <b>Add:</b> Tap the '+' button below. Password required.<br>• <b>Best value:</b> Places with Google ≥ 4.6 and price ≤ 30€.<br>• <b>Favorites:</b> Tap the heart on any card.<br>• <b>Backup:</b> Tap the '💾' button on the top right.",
+    aiNotFound: "Sorry, I couldn't find any specific restaurant matching that description. Try another criteria or ask me how the app works.",
     aiMatchIntro: (n) => `I found ${n} ideal options:\n`,
-    aiInputPlaceholder: "Ask Gourmand...",
-    suggestModalTitle: 'Suggest a restaurant',
-    suggestModalSub: 'We will add it to the suggestion list for review.',
-    suggestLabelComment: 'Why do you recommend it?',
-    suggestLabelContact: 'Your name or contact (optional)',
-    suggestSendBtn: 'Send suggestion',
-    reviewTitle: 'Pending suggestions',
-    reviewSub: 'Restaurants suggested by visitors.',
-    reviewEmpty: 'No pending suggestions.',
-    reviewAddBtn: 'Add to Paladar',
-    reviewDismissBtn: 'Dismiss',
-    reviewDismissConfirm: 'Do you want to dismiss this suggestion?'
+    aiInputPlaceholder: "Ask Gourmand..."
   }
 };
 
@@ -874,7 +817,7 @@ function detectDefaultLang() {
 let currentLang = localStorage.getItem(LANG_KEY) || detectDefaultLang();
 
 function t(key, ...args) {
-  const entry = I18N[currentLang][key];
+  const entry = I18N[currentLang]?.[key] || I18N['ca'][key];
   return typeof entry === 'function' ? entry(...args) : entry;
 }
 
@@ -883,11 +826,11 @@ function applyStaticI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => {
     el.textContent = t(el.getAttribute('data-i18n'));
   });
-  document.querySelectorAll('[data-i18n-html]').forEach(el => {
-    el.innerHTML = t(el.getAttribute('data-i18n-html'));
-  });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = t(el.getAttribute('data-i18n-title'));
   });
   document.getElementById('lang-select').value = currentLang;
   document.getElementById('ai-welcome-msg').textContent = t('aiWelcome');
@@ -936,35 +879,14 @@ async function insertRestaurant(entry) {
 
 async function updateRestaurant(id, patch) {
   const { data, error } = await supabaseClient.from('restaurants').update(patch).eq('id', id).select();
-  if (error) { 
-    console.error("Error Supabase:", error); 
-    showToast("Error: " + (error.message || 'No s\'ha pogut actualitzar')); 
-    return null; 
-  }
+  if (error) { showToast("Error: " + (error.message || 'No s\'ha pogut actualitzar')); return null; }
   return data[0];
 }
 
 async function deleteRestaurant(id) {
   const { error } = await supabaseClient.from('restaurants').delete().eq('id', id);
-  if (error) { console.error(error); showToast(t('toastDeleteError')); return false; }
+  if (error) { showToast(t('toastDeleteError')); return false; }
   return true;
-}
-
-async function insertSuggestion(entry) {
-  const { data, error } = await supabaseClient.from('suggestions').insert([entry]).select();
-  if (error) { console.error(error); return null; }
-  return data[0];
-}
-
-async function loadPendingSuggestions() {
-  const { data, error } = await supabaseClient.from('suggestions').select('*').eq('status', 'pending').order('created_at', { ascending: false });
-  if (error) { console.error(error); return []; }
-  return data;
-}
-
-async function deleteSuggestion(id) {
-  const { error } = await supabaseClient.from('suggestions').delete().eq('id', id);
-  return !error;
 }
 
 function showToast(msg) {
@@ -977,6 +899,9 @@ function showToast(msg) {
 function populateSelects() {
   const fz = document.getElementById('filter-zona');
   const ft = document.getElementById('filter-tipus');
+  const currentZ = fz.value;
+  const currentT = ft.value;
+
   fz.innerHTML = `<option value="">${t('allZones')}</option>`;
   ft.innerHTML = `<option value="">${t('allTypes')}</option>`;
   const zonesNow = [...new Set(allData.map(d => d.zona))].sort();
@@ -984,13 +909,8 @@ function populateSelects() {
   zonesNow.forEach(z => { const o = document.createElement('option'); o.value = z; o.textContent = z; fz.appendChild(o); });
   typesNow.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; ft.appendChild(o); });
 
-  const dc = document.getElementById('cities-list');
-  const dz = document.getElementById('zones-list');
-  const dt = document.getElementById('types-list');
-  if(dc) dc.innerHTML = ''; if(dz) dz.innerHTML = ''; if(dt) dt.innerHTML = '';
-  [...new Set(allData.map(d => d.ciutat))].sort().forEach(c => { const o = document.createElement('option'); o.value = c; dc.appendChild(o); });
-  zonesNow.forEach(z => { const o = document.createElement('option'); o.value = z; dz.appendChild(o); });
-  typesNow.forEach(t => { const o = document.createElement('option'); o.value = t; dt.appendChild(o); });
+  fz.value = currentZ;
+  ft.value = currentT;
 }
 
 function updateStats(filtered) {
@@ -1010,9 +930,27 @@ function isChollo(d) {
 }
 
 function localizedField(d, base) {
-  if (currentLang === 'es') return d[base + '_es'] || d[base] || '';
-  if (currentLang === 'en') return d[base + '_en'] || d[base] || '';
-  return d[base] || '';
+  let val = d[base] || '';
+  if (currentLang === 'es') {
+    val = d[base + '_es'] || d[base] || '';
+    val = val.replace(/degustació/g, 'degustación')
+             .replace(/creatiu/g, 'creativo')
+             .replace(/mediterrani/g, 'mediterráneo')
+             .replace(/de mercat/g, 'de mercado')
+             .replace(/casolana/g, 'casera')
+             .replace(/fresca/g, 'fresca')
+             .replace(/oberta/g, 'abierta')
+             .replace(/sorpresa/g, 'sorpresa')
+             .replace(/bunyols de vent i galtes de porc/g, 'buñuelos de viento y carrilleras de cerdo')
+             .replace(/Plats petits d'autor cuinats sense forn ni foc/g, 'Platos pequeños de autor cocinados sin horno ni fuego');
+  } else if (currentLang === 'en') {
+    val = d[base + '_en'] || d[base] || '';
+    val = val.replace(/Menú degustació mediterrani creatiu/g, 'Creative Mediterranean tasting menu')
+             .replace(/Barra amb xefs a la vista/g, 'Chef counter bar')
+             .replace(/cuina oberta/g, 'open kitchen')
+             .replace(/casolana/g, 'homemade');
+  }
+  return val;
 }
 
 function calculateDistance(lat1, lon1, lat2, lon2) {
@@ -1036,10 +974,8 @@ function render() {
   const prefs = getUserPrefs();
 
   let filtered = allData.filter(d => {
-    // Mode Favorits actiu des de la barra inferior
     if (viewMode === 'favorites' && !prefs.favorites.includes(d.id)) return false;
 
-    // Filtre per píldores ràpides (Stories)
     if (activeStoryFilter === 'chollo' && !isChollo(d)) return false;
     if (activeStoryFilter === 'barcelona' && !d.zona.toLowerCase().includes('barcelona')) return false;
     if (activeStoryFilter === 'costa brava' && !d.zona.toLowerCase().includes('costa brava')) return false;
@@ -1143,7 +1079,7 @@ function renderGrid(filtered) {
         navigator.share({ title: name, text: text, url: url || window.location.href }).catch(() => {});
       } else {
         navigator.clipboard.writeText(text);
-        showToast(t('sharedToast'));
+        showToast('Enllaç copiat / compartit!');
       }
     });
   });
@@ -1232,16 +1168,16 @@ document.getElementById('geo-toggle').addEventListener('click', () => {
     userLocation = null;
     render();
   } else {
-    if (!navigator.geolocation) { showToast(t('geoError')); return; }
+    if (!navigator.geolocation) { showToast('Error geolocalització'); return; }
     navigator.geolocation.getCurrentPosition(pos => {
       userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       btn.classList.add('active-geo');
       render();
-    }, () => showToast(t('geoError')));
+    }, () => showToast('Error geolocalització'));
   }
 });
 
-// ---- NAVEGACIÓ INFERIOR APP NATIVA ----
+// ---- NAVEGACIÓ INFERIOR ----
 document.getElementById('nav-explore').addEventListener('click', (e) => {
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
   e.currentTarget.classList.add('active');
@@ -1349,10 +1285,8 @@ document.getElementById('restaurant-form').addEventListener('submit', async (e) 
   saveBtn.disabled = true;
 
   if (editingId) {
-    saveBtn.textContent = t('updating');
     const updated = await updateRestaurant(editingId, formData);
     saveBtn.disabled = false;
-    saveBtn.textContent = t('updateBtn');
     if (!updated) return;
     const idx = allData.findIndex(d => d.id === editingId);
     if (idx !== -1) allData[idx] = updated;
@@ -1361,11 +1295,8 @@ document.getElementById('restaurant-form').addEventListener('submit', async (e) 
     render();
     showToast(t('toastUpdated', updated.restaurant));
   } else {
-    saveBtn.textContent = t('saving');
-    const newEntry = { ...formData, chollo: false };
-    const inserted = await insertRestaurant(newEntry);
+    const inserted = await insertRestaurant(formData);
     saveBtn.disabled = false;
-    saveBtn.textContent = t('saveBtn');
     if (!inserted) return;
     allData.unshift(inserted);
     populateSelects();
@@ -1394,9 +1325,9 @@ document.getElementById('roulette-btn').addEventListener('click', () => {
   }
 });
 
-// ---- ASSISTENT IA (GOURMAND) AMB ANIMACIÓ DE "ESCRIBINT..." ----
-document.getElementById('close-ai').addEventListener('click', () => aiBox.classList.remove('show'));
+// ---- ASSISTENT IA (GOURMAND) ----
 const aiBox = document.getElementById('ai-chat-box');
+document.getElementById('close-ai').addEventListener('click', () => aiBox.classList.remove('show'));
 
 function handleAiMessage() {
   const input = document.getElementById('ai-input');
@@ -1414,7 +1345,6 @@ function handleAiMessage() {
   input.value = '';
   msgContainer.scrollTop = msgContainer.scrollHeight;
 
-  // Afegir bombolla de "escribint..."
   const typingDiv = document.createElement('div');
   typingDiv.className = 'ai-msg bot';
   typingDiv.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
@@ -1426,23 +1356,32 @@ function handleAiMessage() {
     const botDiv = document.createElement('div');
     botDiv.className = 'ai-msg bot';
 
-    const fullQuery = aiConversationMemory.join(' ');
-    const matches = allData.filter(d => {
-      const haystack = `${d.restaurant} ${d.ciutat} ${d.zona} ${d.tipus} ${d.especialitat}`.toLowerCase();
-      return fullQuery.split(' ').some(word => word.length > 2 && haystack.includes(word));
-    });
+    const lowerTxt = txt.toLowerCase();
+    const greetings = ['hola', 'hey', 'bon dia', 'buenas', 'hello', 'hi'];
 
-    if (matches.length > 0) {
-      const top = matches.slice(0, 3);
-      let reply = t('aiMatchIntro', matches.length);
-      top.forEach(r => {
-        const mapsLink = r.maps_url ? ` [<a href="${r.maps_url}" target="_blank" style="color:var(--accent);">Maps ↗</a>]` : '';
-        const tiktokLink = r.tiktok_url ? ` [<a href="${r.tiktok_url}" target="_blank" style="color:var(--ink);">TikTok 🎬</a>]` : '';
-        reply += `• <b>${r.restaurant}</b> (${r.zona}) — ${r.tipus} [★ ${r.google || '—'}, ${r.preu_mig ? r.preu_mig + '€' : ''}]${mapsLink}${tiktokLink}<br>`;
-      });
-      botDiv.innerHTML = reply;
+    if (greetings.some(g => lowerTxt === g || lowerTxt.startsWith(g + ' '))) {
+      botDiv.textContent = t('aiHelloReply');
+    } else if (lowerTxt.includes('com funciona') || lowerTxt.includes('ajuda') || lowerTxt.includes('ayuda') || lowerTxt.includes('help') || lowerTxt.includes('com afegir') || lowerTxt.includes('chollo')) {
+      botDiv.innerHTML = t('aiHelpApp');
     } else {
-      botDiv.textContent = t('aiNotFound');
+      const fullQuery = aiConversationMemory.join(' ');
+      const matches = allData.filter(d => {
+        const haystack = `${d.restaurant} ${d.ciutat} ${d.zona} ${d.tipus} ${d.especialitat}`.toLowerCase();
+        return fullQuery.split(' ').some(word => word.length > 2 && haystack.includes(word));
+      });
+
+      if (matches.length > 0) {
+        const top = matches.slice(0, 3);
+        let reply = t('aiMatchIntro', matches.length);
+        top.forEach(r => {
+          const mapsLink = r.maps_url ? ` [<a href="${r.maps_url}" target="_blank" style="color:var(--accent);">Maps ↗</a>]` : '';
+          const tiktokLink = r.tiktok_url ? ` [<a href="${r.tiktok_url}" target="_blank" style="color:var(--ink);">TikTok 🎬</a>]` : '';
+          reply += `• <b>${r.restaurant}</b> (${r.zona}) — ${r.tipus} [★ ${r.google || '—'}, ${r.preu_mig ? r.preu_mig + '€' : ''}]${mapsLink}${tiktokLink}<br>`;
+        });
+        botDiv.innerHTML = reply;
+      } else {
+        botDiv.textContent = t('aiNotFound');
+      }
     }
 
     msgContainer.appendChild(botDiv);
@@ -1525,39 +1464,12 @@ document.getElementById('backup-btn').addEventListener('click', () => {
   });
 });
 
-async function refreshSuggestionBadge() {
-  if (!supabaseClient) return;
-  const pending = await loadPendingSuggestions();
-  const badge = document.getElementById('review-badge');
-  if (pending.length > 0) {
-    badge.textContent = pending.length;
-    badge.style.display = 'block';
-  } else {
-    badge.style.display = 'none';
-  }
-}
-
-document.getElementById('review-btn').addEventListener('click', () => {
-  requireAuth(() => {
-    document.getElementById('review-overlay').classList.add('show');
-    renderReviewList();
-  });
-});
-document.getElementById('review-close-btn').addEventListener('click', () => {
-  document.getElementById('review-overlay').classList.remove('show');
-});
-
 (async function init() {
   applyStaticI18n();
   await loadData();
   populateSelects();
   render();
-  refreshSuggestionBadge();
 })();
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-}
 </script>
 </body>
 </html>
