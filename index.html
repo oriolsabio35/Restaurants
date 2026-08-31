@@ -1,19 +1,22 @@
 <!DOCTYPE html>
-<html lang="ca">
+<html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Paladar — Guia gastronòmica de Catalunya</title>
-<meta name="description" content="Descobreix on menjar bé arreu de Catalunya — Barcelona, Costa Brava i molt més.">
+<title>Paladar — Guía gastronómica de Cataluña</title>
+<meta name="description" content="Descubre dónde comer bien en Cataluña — Barcelona, Costa Brava y mucho más.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0D9488">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 
-<!-- Leaflet CSS per al mapa interactiu -->
+<!-- Leaflet CSS para el mapa interactivo -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<!-- Canvas Confetti para la ruleta -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,312 +24,211 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
-    --bg: #F4F6F8;
-    --paper: #FFFFFF;
-    --ink: #0F172A;
-    --ink-soft: #475569;
-    --ink-faint: #94A3B8;
-    --line: #E2E8F0;
-    --accent: #0D9488;
-    --accent-dark: #0F766E;
-    --accent-tint: #F0FDFA;
-    --warn: #D97706;
-    --warn-tint: #FEF3C7;
-    --danger: #DC2626;
-    --danger-tint: #FEE2E2;
-    --radius-lg: 24px;
-    --radius-md: 16px;
-    --radius-sm: 12px;
-    --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
-    --shadow-lg: 0 20px 40px -15px rgba(15, 23, 42, 0.1);
+    --bg: #F8FAFC; --paper: #FFFFFF; --ink: #0F172A; --ink-soft: #475569; --ink-faint: #94A3B8;
+    --line: #E2E8F0; --accent: #0D9488; --accent-dark: #0F766E; --accent-tint: #F0FDFA;
+    --warn: #D97706; --warn-tint: #FEF3C7; --danger: #DC2626; --danger-tint: #FEE2E2;
+    --radius-lg: 20px; --radius-md: 14px; --radius-sm: 10px;
+    --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05); --shadow-lg: 0 20px 35px -10px rgba(15, 23, 42, 0.1);
+    --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    --surface: #FFFFFF; --surface-2: #F8FAFC; --border: #E2E8F0;
   }
   html[data-theme="dark"] {
-    --bg: #090D16;
-    --paper: #111827;
-    --ink: #F9FAFB;
-    --ink-soft: #9CA3AF;
-    --ink-faint: #4B5563;
-    --line: #1F2937;
-    --accent: #2DD4BF;
-    --accent-dark: #14B8A6;
-    --accent-tint: rgba(45,212,191,0.08);
-    --warn: #FBBF24;
-    --warn-tint: rgba(251,191,36,0.1);
-    --danger: #F87171;
-    --danger-tint: rgba(248,113,113,0.1);
-    --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-    --shadow-lg: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+    --bg: #07090E; --paper: #111827; --ink: #F9FAFB; --ink-soft: #9CA3AF; --ink-faint: #4B5563;
+    --line: #1F2937; --accent: #2DD4BF; --accent-dark: #14B8A6; --accent-tint: rgba(45,212,191,0.08);
+    --warn: #FBBF24; --warn-tint: rgba(251,191,36,0.1); --danger: #F87171; --danger-tint: rgba(248,113,113,0.1);
+    --shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4); --shadow-lg: 0 20px 35px -10px rgba(0, 0, 0, 0.7);
+    --surface: #111827; --surface-2: #1F2937; --border: #1F2937;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased;
-    transition: background 0.25s ease, color 0.25s ease;
-  }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px 110px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; transition: background 0.3s ease, color 0.3s ease; overflow-x: hidden; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px 120px; }
   h1, h2, h3, .heading { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-  /* ---------- Topbar Moderna ---------- */
-  .topbar {
-    position: sticky; top: 0; z-index: 30;
-    background: color-mix(in srgb, var(--bg) 80%, transparent);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--line);
-  }
-  .topbar-inner {
-    max-width: 1200px; margin: 0 auto; padding: 12px 16px;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  }
+  .view { display: none; animation: fadeIn 0.4s ease forwards; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .topbar { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+  .topbar-inner { max-width: 1280px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-mark {
-    width: 38px; height: 38px; border-radius: 12px;
-    background: var(--accent); color: #fff;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px; box-shadow: 0 8px 20px rgba(13,148,136,0.25);
-  }
-  .brand-name { font-weight: 800; font-size: 18px; letter-spacing: -0.03em; font-family: 'Plus Jakarta Sans', sans-serif; }
-  
-  .topbar-actions { display: flex; align-items: center; gap: 6px; }
-  .theme-toggle {
-    height: 36px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--paper);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink-soft);
-    padding: 0 12px; transition: transform 0.2s, border-color 0.2s; flex-shrink: 0;
-  }
-  .theme-toggle:hover { transform: scale(1.03); border-color: var(--accent); color: var(--accent); }
+  .brand-mark { width: 40px; height: 40px; border-radius: 13px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 10px 24px rgba(13,148,136,.24); }
+  .brand-name { font-weight: 800; font-size: 19px; letter-spacing: -0.03em; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  .theme-toggle { height: 38px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink-soft); padding: 0 14px; transition: var(--transition); flex-shrink: 0; }
+  .theme-toggle:hover { transform: translateY(-1px); border-color: var(--accent); color: var(--accent); }
 
-  select#lang-select {
-    padding: 6px 28px 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
-    border: 1px solid var(--line); background-color: var(--paper); color: var(--ink); cursor: pointer;
-    appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235C6470'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 10px center;
-  }
+  .profile-header { display: flex; flex-direction: column; align-items: center; padding: 38px 24px; text-align: center; margin-top: 22px; border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(135deg, var(--paper), var(--accent-tint)); box-shadow: var(--shadow); }
+  .avatar { width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #3b82f6); color: white; display: flex; align-items: center; justify-content: center; font-size: 40px; margin-bottom: 16px; box-shadow: var(--shadow-lg); }
+  .profile-level { font-size: 14px; font-weight: 700; color: var(--accent); background: var(--accent-tint); padding: 6px 16px; border-radius: 999px; margin-bottom: 24px; display: inline-block; }
+  .progress-container { width: 100%; max-width: 400px; background: var(--line); border-radius: 999px; height: 12px; overflow: hidden; margin-bottom: 8px; }
+  .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 1s ease-out; }
+  .progress-text { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+  .profile-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; width: min(620px, 100%); margin: 22px auto 4px; }
+  .profile-stat { padding: 14px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+  .profile-stat b { display: block; font-size: 21px; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .profile-stat span { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+  .profile-tabs { display: flex; gap: 10px; justify-content: center; margin: 20px 0 24px; flex-wrap: wrap; }
+  .tab-btn { padding: 10px 24px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); font-weight: 700; font-size: 14px; color: var(--ink-soft); cursor: pointer; transition: var(--transition); }
+  .tab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
-  /* ---------- Hero / Stats ---------- */
-  .hero { padding: 28px 0 16px; }
-  .hero h1 { font-size: 30px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.03em; }
-  .hero p { font-size: 14.5px; color: var(--ink-soft); margin: 0 0 18px; max-width: 600px; line-height: 1.5; }
-  .stats { display: flex; gap: 8px; flex-wrap: wrap; }
-  .stat-pill {
-    background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
-    padding: 8px 14px; display: flex; align-items: baseline; gap: 6px; box-shadow: var(--shadow);
-  }
-  .stat-pill .n { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 14px; color: var(--accent); }
-  .stat-pill .l { font-size: 11.5px; color: var(--ink-soft); }
-
-  /* ---------- Controls & Stories Pills ---------- */
-  .controls { padding: 8px 0 16px; }
+  .controls { position: sticky; top: 68px; z-index: 15; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); margin: 0 -24px; padding: 14px 24px; }
   .controls-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .search-box { flex: 1 1 220px; position: relative; }
-  .search-box input {
-    width: 100%; padding: 11px 16px 11px 40px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--paper); color: var(--ink);
-    font-family: 'Inter', sans-serif; font-size: 13.5px; box-shadow: var(--shadow);
-  }
-  .search-box input::placeholder { color: var(--ink-faint); }
-  .search-box input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.5; }
-  
-  select {
-    padding: 10px 32px 10px 14px; border-radius: 999px; border: 1px solid var(--line);
-    background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 13px;
-    appearance: none; box-shadow: var(--shadow); cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235C6470'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 14px center;
-  }
-  
-  .toggle-chip {
-    display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--paper); font-size: 13px; cursor: pointer;
-    color: var(--ink-soft); user-select: none; white-space: nowrap; box-shadow: var(--shadow);
-    transition: all 0.2s;
-  }
-  .toggle-chip.active { background: var(--warn-tint); border-color: var(--warn); color: var(--warn); font-weight: 700; }
-  .toggle-chip.active-geo { background: var(--accent-tint); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
-
-  /* Píldores ràpides d'estil Stories */
-  .stories-bar { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0 14px; scrollbar-width: none; }
+  .search-box { flex: 1 1 240px; position: relative; }
+  .search-box input { width: 100%; height: 46px; padding: 0 16px 0 42px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 14px; transition: var(--transition); }
+  .search-box input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+  .search-box svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); opacity: 0.5; color: var(--accent); }
+  select { padding: 11px 34px 11px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 13.5px; appearance: none; cursor: pointer; transition: var(--transition); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235C6470'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+  .toggle-chip { display: flex; align-items: center; gap: 6px; padding: 11px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); font-size: 13.5px; cursor: pointer; color: var(--ink-soft); user-select: none; white-space: nowrap; transition: var(--transition); font-weight: 500; }
+  .toggle-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .toggle-chip.active, .toggle-chip.active-geo { background: var(--warn-tint); border-color: var(--warn); color: var(--warn); font-weight: 700; }
+  .stories-bar { display: flex; gap: 10px; overflow-x: auto; padding: 8px 0 16px; scrollbar-width: none; }
   .stories-bar::-webkit-scrollbar { display: none; }
-  .story-pill {
-    padding: 7px 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line);
-    font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; white-space: nowrap;
-    box-shadow: var(--shadow); transition: all 0.2s;
-  }
-  .story-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 4px 12px rgba(13,148,136,0.3); }
+  .story-pill { padding: 8px 18px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 13.5px; font-weight: 600; color: var(--ink-soft); cursor: pointer; white-space: nowrap; transition: var(--transition); flex-shrink: 0; }
+  .story-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .result-count { font-size: 13.5px; color: var(--ink-faint); margin: 16px 4px 18px; font-weight: 700; }
   
-  .result-count { font-size: 13px; color: var(--ink-faint); margin: 2px 4px 16px; font-weight: 500; }
+  #map-view { display: none; width: 100%; height: 45vh; border-radius: var(--radius-lg); border: 1px solid var(--line); margin-bottom: 24px; box-shadow: var(--shadow-lg); z-index: 1; }
+  #map-view.show { display: block; animation: fadeIn 0.3s ease; }
 
-  /* ---------- Mapa ---------- */
-  #map-view { display: none; width: 100%; height: 45vh; border-radius: var(--radius-lg); border: 1px solid var(--line); margin-bottom: 20px; box-shadow: var(--shadow-lg); z-index: 1; }
-  #map-view.show { display: block; }
-
-  /* ---------- Targetes Professionals Inmersives ---------- */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
-  .card {
-    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
-    padding: 20px; box-shadow: var(--shadow);
-    display: flex; flex-direction: column; gap: 12px;
-    position: relative; overflow: hidden;
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  }
-  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
-  
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 0; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 0; position: relative; overflow: hidden; transition: var(--transition); animation: fadeIn 0.4s ease forwards; }
+  .card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
+  .card-visual { height: 118px; padding: 16px; background: linear-gradient(135deg, var(--accent-tint), var(--bg)); display: flex; justify-content: space-between; align-items: flex-start; }
+  .card-visual .food-icon { font-size: 42px; opacity: .9; filter: drop-shadow(0 8px 14px rgba(15,23,42,.10)); }
+  .card-heart { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 88%, transparent); color: var(--danger); display: grid; place-items: center; font-size: 19px; cursor: pointer; box-shadow: var(--shadow); transition: var(--transition); }
+  .card-heart:hover { transform: scale(1.08); }
+  .card-content { padding: 20px; display: flex; flex-direction: column; gap: 13px; height: 100%; }
   .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .card-title { font-weight: 800; font-size: 18px; line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
-  
-  .rating-badge {
-    flex-shrink: 0; display: flex; align-items: center; gap: 4px;
-    background: var(--accent-tint); color: var(--accent-dark);
-    padding: 5px 10px; border-radius: 999px; font-weight: 800; font-size: 13px;
-  }
-  
+  .rating-badge { flex-shrink: 0; display: flex; align-items: center; gap: 4px; background: var(--accent-tint); color: var(--accent-dark); padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 13.5px; }
+  .card-meta { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 12.5px; font-weight: 600; margin-top: 4px; }
+  .card-meta .dot { opacity: .4; }
   .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
-  .tag { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; letter-spacing: -0.01em; }
-  .tag.zona { background: var(--accent-tint); color: var(--accent-dark); }
-  .tag.tipus { background: var(--bg); color: var(--ink-soft); border: 1px solid var(--line); }
+  .tag { font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px; letter-spacing: -0.01em; }
   .tag.chollo { background: var(--warn-tint); color: var(--warn); }
   .tag.visited { background: var(--bg); color: var(--ink-soft); border: 1px solid var(--line); }
-  .tag.favorite { background: var(--danger-tint); color: var(--danger); }
+  .esp { font-size: 14px; color: var(--ink-soft); line-height: 1.5; margin: 0; }
+  .obs { font-size: 12.5px; color: var(--danger); background: var(--danger-tint); padding: 10px 14px; border-radius: var(--radius-sm); margin: 0; line-height: 1.4; font-weight: 500; }
+  .card-note-box { background: var(--bg); border: 1px dashed var(--line); padding: 8px 12px; border-radius: 8px; font-size: 12.5px; color: var(--ink-soft); }
   
-  .esp { font-size: 13.5px; color: var(--ink-soft); line-height: 1.45; margin: 0; }
-  .obs { font-size: 12px; color: var(--danger); background: var(--danger-tint); padding: 8px 12px; border-radius: var(--radius-sm); margin: 0; line-height: 1.35; font-weight: 500; }
-  
-  .card-foot {
-    display: flex; justify-content: space-between; align-items: center; margin-top: auto;
-    padding-top: 14px; border-top: 1px solid var(--line); gap: 8px; flex-wrap: wrap;
-  }
-  .price { font-size: 13px; color: var(--ink-soft); }
-  .price b { color: var(--ink); font-size: 16px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; }
-  
-  .card-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: 100%; justify-content: space-between; }
-  .card-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .card-links a, .card-links .share-btn {
-    font-size: 12px; font-weight: 700; color: var(--accent-dark); text-decoration: none;
-    background: var(--accent-tint); padding: 6px 12px; border-radius: 999px; transition: background 0.2s; cursor: pointer; border: none;
-    white-space: nowrap;
-  }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 4px; border-top: 0; gap: 10px; }
+  .price { font-size: 13.5px; color: var(--ink-soft); background: var(--bg); border-radius: 10px; padding: 7px 10px; }
+  .price b { color: var(--ink); font-size: 17px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .card-actions-main { display: flex; gap: 8px; margin-top: 4px; }
+  .card-primary { flex: 1; border: 0; border-radius: 11px; padding: 10px 12px; background: var(--ink); color: var(--bg); font-weight: 800; cursor: pointer; transition: var(--transition); }
+  .card-primary:hover { background: var(--accent); color: #fff; }
+  .card-secondary { border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; background: var(--paper); color: var(--ink); font-weight: 800; cursor: pointer; }
+  .card-links { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; width: 100%; }
+  .card-links a, .card-links .share-btn { font-size: 12.5px; font-weight: 700; color: var(--accent-dark); text-decoration: none; background: var(--accent-tint); padding: 7px 14px; border-radius: 999px; transition: var(--transition); cursor: pointer; border: none; white-space: nowrap; }
   .card-links a:hover, .card-links .share-btn:hover { background: var(--accent); color: #fff; }
-  
   .card-tools { display: flex; gap: 8px; align-items: center; }
-  .card-tools button {
-    background: none; border: none; cursor: pointer; font-family: 'Inter', sans-serif; padding: 4px 8px;
-    font-size: 12px; font-weight: 600; white-space: nowrap; border-radius: 8px;
-  }
+  .card-tools button { background: none; border: none; cursor: pointer; padding: 6px 10px; font-size: 12.5px; font-weight: 600; border-radius: 8px; transition: var(--transition); }
   .card-tools button.del { color: var(--danger); background: var(--danger-tint); }
   .card-tools button.edit { color: var(--ink-soft); background: var(--bg); border: 1px solid var(--line); }
-  .card-tools button.visit-toggle { color: var(--accent-dark); font-size: 16px; }
-  .card-tools button.fav-toggle { color: var(--danger); font-size: 16px; }
 
-  /* ---------- Barra de Navegació Inferior Flotant ---------- */
-  .bottom-nav {
-    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-    width: min(460px, calc(100vw - 32px)); height: 68px;
-    background: color-mix(in srgb, var(--paper) 90%, transparent);
-    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--line); border-radius: 999px;
-    display: flex; justify-content: space-around; align-items: center; z-index: 50;
-    box-shadow: 0 15px 35px rgba(0,0,0,0.12); padding-bottom: env(safe-area-inset-bottom);
-  }
-  .nav-item {
-    background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px;
-    color: var(--ink-soft); font-size: 11px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif;
-    transition: color 0.2s, transform 0.2s;
-  }
+  .bottom-nav { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); height: 72px; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 999px; display: flex; justify-content: space-around; align-items: center; z-index: 50; box-shadow: var(--shadow-lg); padding-bottom: env(safe-area-inset-bottom); }
+  .nav-item { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--ink-soft); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: var(--transition); flex: 1; }
   .nav-item span.icon { font-size: 20px; }
-  .nav-item.active, .nav-item:hover { color: var(--accent); transform: scale(1.05); }
+  .nav-item.active, .nav-item:hover { color: var(--accent); transform: scale(1.08); }
 
-  /* ---------- Calaix del Xat de l'IA (Gourmand) ---------- */
-  .ai-chat-box {
-    position: fixed; right: 16px; bottom: 96px; width: 360px; max-width: calc(100vw - 32px);
-    height: 440px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg); z-index: 100; display: none; flex-direction: column; overflow: hidden;
-  }
+  .ai-chat-box { position: fixed; right: 20px; bottom: 104px; width: 420px; max-width: calc(100vw - 32px); height: 560px; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-lg); z-index: 100; display: none; flex-direction: column; overflow: hidden; animation: fadeIn 0.25s ease; }
   .ai-chat-box.show { display: flex; }
-  .ai-header { background: linear-gradient(135deg, #6366F1, #8B5CF6); color: #fff; padding: 14px 18px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14.5px; }
-  .ai-header span { display: flex; align-items: center; gap: 8px; }
-  .ai-header button { background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; opacity: 0.8; transition: opacity 0.2s; }
-  .ai-header button:hover { opacity: 1; }
-  .ai-messages { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
-  .ai-msg { padding: 10px 14px; border-radius: var(--radius-sm); line-height: 1.45; max-width: 90%; }
+  .ai-header { background: linear-gradient(135deg, var(--accent-dark), var(--accent)); color: #fff; padding: 16px 20px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .ai-header button { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; opacity: 0.8;}
+  .ai-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+  .ai-msg { padding: 12px 16px; border-radius: var(--radius-sm); line-height: 1.5; max-width: 90%; }
   .ai-msg.bot { background: var(--bg); color: var(--ink); align-self: flex-start; border: 1px solid var(--line); }
-  .ai-msg.user { background: #6366F1; color: #fff; align-self: flex-end; }
-  
-  .typing-dots span {
-    height: 6px; width: 6px; float: left; margin: 0 2px; background-color: var(--ink-soft);
-    border-radius: 50%; display: inline-block; animation: bounce 1.3s linear infinite;
-  }
-  .typing-dots span:nth-child(2) { animation-delay: -1.1s; }
-  .typing-dots span:nth-child(3) { animation-delay: -0.9s; }
-  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+  .ai-msg.user { background: var(--accent); color: #fff; align-self: flex-end; }
+  .ai-input-area { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 10px; background: var(--paper); }
+  .ai-input-area input { flex: 1; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .ai-input-area button { background: var(--accent); color: #fff; border: none; border-radius: 50%; width: 38px; height: 38px; cursor: pointer; }
 
-  .ai-input-area { padding: 10px; border-top: 1px solid var(--line); display: flex; gap: 8px; background: var(--paper); }
-  .ai-input-area input { flex: 1; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13.5px; font-family: 'Inter', sans-serif; }
-  .ai-input-area button { background: #6366F1; color: #fff; border: none; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 4px 12px rgba(99,102,241,0.3); }
-
-  /* ---------- Modal ---------- */
-  .overlay {
-    position: fixed; inset: 0; background: rgba(15,23,42,0.6);
-    backdrop-filter: blur(6px); display: none; align-items: flex-start; justify-content: center;
-    padding: 30px 16px; z-index: 100; overflow-y: auto;
-  }
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.65); backdrop-filter: blur(8px); display: none; align-items: flex-start; justify-content: center; padding: 30px 16px; z-index: 100; overflow-y: auto; animation: fadeIn 0.2s ease; }
   .overlay.show { display: flex; }
-  .modal { background: var(--paper); border-radius: var(--radius-lg); max-width: 500px; width: 100%; padding: 32px; box-shadow: var(--shadow-lg); border: 1px solid var(--line); }
-  .modal h2 { font-size: 22px; margin: 0 0 6px; font-weight: 800; letter-spacing: -0.02em; }
-  .modal .modal-sub { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 24px; }
+  .modal { background: var(--paper); border-radius: var(--radius-lg); max-width: 520px; width: 100%; padding: 36px; box-shadow: var(--shadow-lg); border: 1px solid var(--line); }
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+  .field input, .field select, .field textarea { width: 100%; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line); font-size: 14.5px; color: var(--ink); background: var(--bg); }
+  .field-row { display: flex; gap: 14px; } .field-row .field { flex: 1; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 28px; }
   
-  .field { margin-bottom: 16px; }
-  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
-  .field input, .field select, .field textarea {
-    width: 100%; padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line);
-    font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); background: var(--bg);
-  }
-  .field textarea { resize: vertical; min-height: 80px; }
-  .field-row { display: flex; gap: 12px; }
-  .field-row .field { flex: 1; }
-  
-  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
-  .btn-secondary { padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; }
-  .btn-primary { padding: 11px 24px; border-radius: 999px; border: none; background: var(--accent); color: #fff; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 14px rgba(13,148,136,0.35); }
-
-  .toast {
-    position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%) translateY(20px);
-    background: var(--ink); color: var(--bg); padding: 12px 24px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
-    opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 200; box-shadow: var(--shadow-lg);
-  }
+  .toast { position: fixed; bottom: 104px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 13px 26px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: var(--transition); z-index: 200; pointer-events: none;}
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  #gate-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.75); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 500; padding: 20px; }
-  #gate-overlay.hidden { display: none; }
-  .gate-box { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 36px 28px; max-width: 360px; width: 100%; box-shadow: var(--shadow-lg); text-align: center; }
-  .gate-box h2 { font-size: 22px; margin: 0 0 6px; font-weight: 800; }
-  .gate-box p { font-size: 14px; color: var(--ink-soft); margin: 0 0 18px; }
-  .gate-box input { width: 100%; padding: 13px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 16px; margin-bottom: 14px; text-align: center; }
-  .gate-box button { width: 100%; padding: 13px; border-radius: var(--radius-sm); border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 14.5px; cursor: pointer; box-shadow: 0 4px 14px rgba(13,148,136,0.35); }
-  .gate-box .gate-error { color: var(--danger); font-size: 13.5px; margin-top: 12px; min-height: 18px; font-weight: 600; }
+  body.modal-open { overflow: hidden; }
+  .detail-modal { width: min(720px, calc(100vw - 24px)); max-height: 88vh; overflow: auto; padding: 0; }
+  .detail-hero { padding: 30px 30px 24px; position: relative; overflow: hidden; background: radial-gradient(circle at 100% 0, var(--accent-tint), transparent 45%), linear-gradient(135deg, var(--paper), var(--bg)); }
+  .detail-kicker { font-size: 11px; font-weight: 900; letter-spacing: .16em; color: var(--accent); margin-bottom: 10px; }
+  .detail-top { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+  .detail-top h2 { font-size: clamp(28px, 5vw, 40px); line-height: 1.05; letter-spacing: -.045em; margin: 0 0 8px; }
+  .detail-subline { color: var(--ink-soft); font-weight: 700; }
+  .detail-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+  .detail-body { padding: 26px; }
+  .detail-section h3, .detail-similar h3 { font-size: 18px; letter-spacing: -.02em; margin: 0 0 12px; }
+  .detail-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin: 18px 0; }
+  .detail-info { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); min-height: 74px; display: flex; flex-direction: column; justify-content: center; }
+  .detail-info small { display: block; color: var(--ink-faint); font-weight: 700; margin-bottom: 4px; }
+  .detail-info b { font-size: 15px; color: var(--ink); }
+  .detail-note { padding: 16px 18px; border-radius: 16px; background: var(--accent-tint); border: 1px solid var(--line); color: var(--ink-soft); line-height: 1.55; margin: 18px 0; }
+  .detail-why { display: flex; gap: 14px; padding: 18px; border-radius: 18px; background: linear-gradient(135deg, var(--accent-tint), var(--paper)); border: 1px solid var(--line); margin: 20px 0; }
+  .detail-why h3 { margin: 0 0 5px; font-size: 16px; }
+  .detail-why p { margin: 0; color: var(--ink-soft); line-height: 1.55; }
+  .why-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--paper); font-size: 20px; flex: none; }
+  .detail-actions { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-top: 20px; }
+  .detail-actions button, .detail-actions a { min-height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--line); text-decoration: none; font-weight: 800; cursor: pointer; background: var(--paper); color: var(--ink); transition: .18s ease; }
+  .detail-actions .action-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .detail-actions button:hover, .detail-actions a:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .similar-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .similar-card { text-align: left; border: 1px solid var(--line); background: var(--paper); border-radius: 16px; padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 7px; transition: .18s ease; }
+  .similar-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--shadow); }
+  .similar-icon { font-size: 22px; }
+  .similar-name { font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .similar-meta { color: var(--ink-soft); font-size: 12px; font-weight: 700; }
 
-  @media (max-width: 640px) {
-    .hero h1 { font-size: 26px; }
-    .controls-row { flex-direction: column; align-items: stretch; }
-    select, .toggle-chip { width: 100%; justify-content: center; }
+  .roulette-card { text-align: center; max-width: 480px; }
+  .roulette-icon { font-size: 70px; animation: roulettePulse 1s infinite alternate; }
+  @keyframes roulettePulse { from{transform:scale(.96) rotate(-3deg)} to{transform:scale(1.04) rotate(3deg)} }
+
+  .p6-hero{position:relative;margin:18px 0 30px;padding:34px;border:1px solid var(--border);border-radius:30px;background:radial-gradient(circle at 90% 0%,rgba(45,177,151,.14),transparent 42%),linear-gradient(145deg,var(--surface),var(--surface-2));overflow:hidden}
+  .p6-hero h2{font-size:clamp(34px,6vw,64px);line-height:.98;letter-spacing:-.045em;max-width:760px;margin:10px 0 12px}
+  .p6-hero p{max-width:620px;color:var(--ink-soft);font-size:16px;line-height:1.6;margin:0}
+  .p6-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .p6-primary{border:0;border-radius:15px;padding:14px 18px;background:var(--ink);color:var(--bg);font-weight:900;cursor:pointer;transition:.2s}.p6-primary:hover{transform:translateY(-2px)}
+  .p6-secondary{border:1px solid var(--border);border-radius:15px;padding:14px 18px;background:var(--surface);color:var(--ink);font-weight:800;cursor:pointer}
+  .p6-section-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin:28px 0 12px}.p6-section-head h3{margin:3px 0;font-size:23px;letter-spacing:-.02em}.p6-section-head p{margin:0;color:var(--ink-soft);font-size:13px}
+  .p6-radar{border:1px solid var(--border);border-radius:26px;background:var(--surface);padding:20px;overflow:hidden}.p6-radar-top{display:flex;justify-content:space-between;gap:12px;align-items:center}.p6-status{font-size:12px;color:var(--ink-soft)}
+  .p6-radar-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.p6-radar-card{border:1px solid var(--border);border-radius:20px;padding:16px;background:var(--surface-2);cursor:pointer;transition:.2s}.p6-radar-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.p6-radar-card .dist{font-size:11px;color:var(--accent);font-weight:900}.p6-radar-card h4{margin:8px 0 5px;font-size:16px}.p6-radar-card p{margin:0;color:var(--ink-soft);font-size:12px;line-height:1.45}
+  .p6-match{display:inline-flex;padding:5px 8px;border-radius:99px;background:rgba(45,177,151,.12);color:var(--accent);font-size:10px;font-weight:900;letter-spacing:.04em}
+  .p6-dna-strip{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}.p6-dna-card{border:1px solid var(--border);border-radius:24px;padding:20px;background:var(--surface)}.p6-signal{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:12px}.p6-signal:last-child{border-bottom:0}.p6-bar{width:42%;height:6px;background:var(--border);border-radius:999px;overflow:hidden}.p6-bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+  .p6-empty{padding:22px;border:1px dashed var(--border);border-radius:18px;color:var(--ink-soft);font-size:13px;text-align:center}
+
+  @media(max-width:700px){
+    .wrap{padding-left:14px;padding-right:14px}
+    .controls{margin:0 -14px;padding:12px 14px;top:62px}
+    .grid{grid-template-columns:1fr}
+    .detail-modal{width:100vw;max-width:none;height:100vh;max-height:none;border-radius:0;margin:0;}
+    .detail-hero{padding:24px 18px 20px;}
+    .detail-body{padding:20px 18px 100px;}
+    .detail-actions{grid-template-columns:1fr;}
+    .similar-grid{grid-template-columns:1fr;}
+    .p6-radar-grid,.p6-dna-strip{grid-template-columns:1fr}
   }
 </style>
 </head>
 <body>
 
-<div id="gate-overlay" class="hidden">
-  <div class="gate-box">
-    <h2 data-i18n="gateTitle">🔒 Contrasenya</h2>
-    <p data-i18n="gateDesc">Cal contrasenya per afegir o eliminar restaurants.</p>
-    <form id="gate-form">
-      <input type="password" id="gate-password" data-i18n-placeholder="gatePasswordPlaceholder" placeholder="Contrasenya" autocomplete="off">
-      <button type="submit" data-i18n="gateConfirm">Confirmar</button>
-      <div class="gate-error" id="gate-error"></div>
-      <a href="#" id="gate-cancel" data-i18n="cancel" style="display:block;margin-top:14px;font-size:13.5px;color:var(--ink-soft);text-decoration:none;">Cancel·lar</a>
-    </form>
+<!-- OVERLAY CONTRASEÑA -->
+<div id="gate-overlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.8); backdrop-filter: blur(8px); z-index:500; align-items:center; justify-content:center; padding: 20px;">
+  <div style="background:var(--paper); padding:40px 32px; border-radius:var(--radius-lg); text-align:center; max-width:380px; width:100%; box-shadow:var(--shadow-lg);">
+    <h2 style="margin:0 0 8px; font-weight:800; font-size:24px;">🔒 Contraseña</h2>
+    <p style="color:var(--ink-soft); margin:0 0 20px; font-size:14.5px;">Se necesita contraseña para añadir o editar restaurantes.</p>
+    <input type="password" id="gate-password" style="width:100%; padding:14px; border-radius:var(--radius-sm); border:1px solid var(--line); margin-bottom:16px; text-align:center; font-size:16px;" placeholder="Contraseña" autocomplete="off">
+    <button id="gate-submit" class="p6-primary" style="width:100%; margin-bottom:12px;">Confirmar</button>
+    <button id="gate-cancel" class="p6-secondary" style="width:100%; background:transparent; border:none; color:var(--ink-soft);">Cancelar</button>
   </div>
 </div>
 
+<!-- TOPBAR -->
 <div class="topbar">
   <div class="topbar-inner">
     <div class="brand">
@@ -334,560 +236,163 @@
       <div class="brand-name">PALADAR</div>
     </div>
     <div class="topbar-actions">
-      <button class="theme-toggle" id="map-toggle-btn" title="Veure mapa"><span data-i18n="mapBtnText">🗺️ Mapa</span></button>
-      <button class="theme-toggle" id="install-btn" title="Instal·lar l'app" style="display:none;color:var(--accent-dark);background:var(--accent-tint);border-color:var(--accent);"><span data-i18n="installBtn">📲 Instal·la</span></button>
-      <button class="theme-toggle" id="backup-btn" data-i18n-title="backupTitle" title="Descarregar còpia de seguretat">💾</button>
-      <button class="theme-toggle" id="review-btn" data-i18n-title="reviewBtnTitle" title="Suggeriments" style="position:relative;">📥<span id="review-badge" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:999px;font-size:9px;font-weight:800;min-width:14px;height:14px;line-height:14px;text-align:center;padding:0 2px;"></span></button>
-      <select id="lang-select" title="Idioma">
-        <option value="ca">CA</option>
-        <option value="es">ES</option>
-        <option value="en">EN</option>
-      </select>
-      <button class="theme-toggle" id="theme-toggle" data-i18n-title="themeTitle" title="Canviar tema">🌙</button>
+      <button class="theme-toggle" id="theme-toggle" title="Cambiar tema">🌙</button>
     </div>
   </div>
 </div>
 
-<div id="app-content">
-<div class="wrap">
+<!-- CONTENEDOR PRINCIPAL SPA -->
+<div class="wrap" id="app-main">
 
-  <div class="hero">
-    <h1>Paladar</h1>
-    <p data-i18n="heroSubtitle">Una guia de restaurants arreu de Catalunya — Barcelona, Costa Brava i molt més — amb valoracions reals de Google i preu estimat per persona.</p>
-    <div class="stats">
-      <div class="stat-pill"><span class="n" id="stat-total">0</span><span class="l" data-i18n="statRestaurants">restaurants</span></div>
-      <div class="stat-pill"><span class="n" id="stat-chollo">0</span><span class="l" data-i18n="statValue">chollos</span></div>
-      <div class="stat-pill"><span class="n" id="stat-visited">0</span><span class="l" data-i18n="statVisited">visitats</span></div>
-      <div class="stat-pill"><span class="n" id="stat-zones">0</span><span class="l" data-i18n="statZones">zones</span></div>
-    </div>
-  </div>
+  <!-- VISTA 1: INICIO -->
+  <section id="view-home" class="view active"></section>
 
-  <div class="controls">
-    <div class="controls-row">
-      <div class="search-box">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="search" data-i18n-placeholder="searchPlaceholder" placeholder="Cerca un restaurant, ciutat o especialitat...">
+  <!-- VISTA 2: EXPLORAR -->
+  <section id="view-search" class="view">
+    <div class="controls">
+      <div class="controls-row">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search" placeholder="Busca un restaurante, ciudad o especialidad...">
+        </div>
+        <select id="filter-zona"><option value="">Todas las zonas</option></select>
+        <select id="filter-tipus"><option value="">Todos los tipos</option></select>
+        <select id="sort-by">
+          <option value="google-desc">Mejor valorados</option>
+          <option value="price-asc">Precio: de menor a mayor</option>
+          <option value="price-desc">Precio: de mayor a menor</option>
+          <option value="name-asc">Nombre (A-Z)</option>
+        </select>
+        <button class="theme-toggle" id="map-toggle-btn" style="border-radius:10px;"><span>🗺️ Mapa</span></button>
+        <div class="toggle-chip" id="chollo-toggle">💎 Solo chollos</div>
+        <div class="toggle-chip" id="geo-toggle">📍 Cerca de mí</div>
+        <div class="toggle-chip" id="roulette-btn" style="background:var(--ink);color:var(--bg);border-color:var(--ink);" onclick="triggerRoulette()">🎲 Ruleta</div>
       </div>
-      <select id="filter-zona"><option value="" data-i18n="allZones">Totes les zones</option></select>
-      <select id="filter-tipus"><option value="" data-i18n="allTypes">Tots els tipus</option></select>
-      <select id="sort-by">
-        <option value="google-desc" data-i18n="sortBest">Millor valorats</option>
-        <option value="price-asc" data-i18n="sortPriceAsc">Preu: de menys a més</option>
-        <option value="price-desc" data-i18n="sortPriceDesc">Preu: de més a menos</option>
-        <option value="name-asc" data-i18n="sortName">Nom (A-Z)</option>
-      </select>
-      <div class="toggle-chip" id="chollo-toggle" data-i18n="cholloToggle">💎 Només chollos</div>
-      <div class="toggle-chip" id="geo-toggle" data-i18n="geoToggle">📍 Prop de mi</div>
-      <div class="toggle-chip" id="roulette-btn" style="background:var(--ink);color:var(--bg);border-color:var(--ink);" data-i18n="rouletteBtn">🎲 Tria per mi</div>
+      <div class="stories-bar" id="stories-bar">
+        <div class="story-pill active" data-filter="all">🌟 Todos</div>
+        <div class="story-pill" data-filter="barcelona">🏙️ Barcelona</div>
+        <div class="story-pill" data-filter="costa brava">🌊 Costa Brava</div>
+        <div class="story-pill" data-filter="tapes">🍢 Tapas</div>
+      </div>
     </div>
+    <div id="map-view"></div>
+    <p class="result-count" id="result-count"></p>
+    <div class="grid" id="main-grid"></div>
+  </section>
 
-    <!-- Píldores ràpides d'estil Stories -->
-    <div class="stories-bar" id="stories-bar">
-      <div class="story-pill active" data-filter="all" data-i18n="storyAll">🌟 Tots</div>
-      <div class="story-pill" data-filter="chollo" data-i18n="storyChollo">💎 Top Chollos</div>
-      <div class="story-pill" data-filter="barcelona">🏙️ Barcelona</div>
-      <div class="story-pill" data-filter="costa brava">🌊 Costa Brava</div>
-      <div class="story-pill" data-filter="tapes" data-i18n="storyTapas">🍢 Tapes</div>
-      <div class="story-pill" data-filter="italià" data-i18n="storyItalian">🍕 Italià</div>
+  <!-- VISTA 3: PERFIL -->
+  <section id="view-profile" class="view">
+    <div class="profile-header">
+      <div class="avatar">👤</div>
+      <h2 style="margin: 0 0 8px;">Mi Diario</h2>
+      <div class="profile-level" id="profile-level-badge">Nivel: Explorador</div>
+      <div class="progress-container"><div class="progress-bar" id="profile-progress"></div></div>
+      <p class="progress-text" id="profile-progress-text">Has descubierto 0 restaurantes</p>
+      <div class="profile-stats">
+        <div class="profile-stat"><b id="stat-visited">0</b><span>VISITADOS</span></div>
+        <div class="profile-stat"><b id="stat-favorites">0</b><span>FAVORITOS</span></div>
+        <div class="profile-stat"><b id="stat-cities">0</b><span>CIUDADES</span></div>
+      </div>
+      <button class="p6-secondary" onclick="shareMyList()" style="margin-top: 16px;">🔗 Compartir mi lista</button>
     </div>
-  </div>
+    <div class="profile-tabs">
+      <button class="tab-btn active" id="tab-visited" onclick="setProfileTab('visited')">✓ Visitados (<span id="count-visited">0</span>)</button>
+      <button class="tab-btn" id="tab-favorites" onclick="setProfileTab('favorites')">❤️ Favoritos (<span id="count-favorites">0</span>)</button>
+    </div>
+    <div class="grid" id="profile-grid"></div>
+  </section>
 
-  <div id="map-view"></div>
-  <p class="result-count" id="result-count"></p>
-  <div class="grid" id="grid"></div>
-</div>
 </div>
 
-<!-- Barra de Navegació Inferior Flotant -->
+<!-- BARRA INFERIOR UNIFICADA -->
 <nav class="bottom-nav">
-  <button class="nav-item active" id="nav-explore">
-    <span class="icon">🧭</span>
-    <span data-i18n="navExplore">Explorar</span>
-  </button>
-  <button class="nav-item" id="nav-favorites">
-    <span class="icon">❤️</span>
-    <span data-i18n="navFavorites">Favorits</span>
-  </button>
-  <button class="nav-item" id="nav-ai">
-    <span class="icon">🤖</span>
-    <span data-i18n="navAi">Gourmand</span>
-  </button>
-  <button class="nav-item" id="nav-add">
-    <span class="icon">➕</span>
-    <span data-i18n="navAdd">Afegir</span>
-  </button>
+  <button class="nav-item active" onclick="switchView('view-home', this)"><span class="icon">🏠</span><span>Inicio</span></button>
+  <button class="nav-item" onclick="switchView('view-search', this)"><span class="icon">🔍</span><span>Buscar</span></button>
+  <button class="nav-item" onclick="P6.goRadar(this)"><span class="icon">📍</span><span>Radar</span></button>
+  <button class="nav-item" onclick="document.getElementById('ai-chat-box').classList.toggle('show')"><span class="icon">🤖</span><span>IA</span></button>
+  <button class="nav-item" onclick="requireAuth(() => openModal())"><span class="icon">➕</span><span>Añadir</span></button>
 </nav>
 
-<!-- Calaix del Xat de l'IA (Gourmand) -->
+<!-- CHAT IA -->
 <div class="ai-chat-box" id="ai-chat-box">
-  <div class="ai-header">
-    <span>🍷 Gourmand (Asistent & Sommelier)</span>
-    <button id="close-ai">✕</button>
-  </div>
+  <div class="ai-header"><span>🍷 Gourmand</span><button onclick="document.getElementById('ai-chat-box').classList.remove('show')">✕</button></div>
   <div class="ai-messages" id="ai-messages">
-    <div class="ai-msg bot" id="ai-welcome-msg" data-i18n="aiWelcome">¡Hola! Soc en Gourmand, el teu sommelier i assistent virtual a Paladar. Què et ve de gust menjar avui o tens algun dubte sobre l'app?</div>
+    <div class="ai-msg bot" id="ai-welcome-msg">¡Hola! Soy Gourmand, tu sommelier y asistente virtual en Paladar. ¿Qué te apetece comer hoy?</div>
   </div>
   <div class="ai-input-area">
-    <input type="text" id="ai-input" data-i18n-placeholder="aiInputPlaceholder" placeholder="Pregunta a Gourmand...">
+    <input type="text" id="ai-input" placeholder="Pregunta a Gourmand...">
     <button id="ai-send">➤</button>
   </div>
 </div>
 
-<div class="overlay" id="overlay">
+<div class="overlay" id="detail-overlay" onclick="if(event.target===this)closeDetail()">
+  <div class="modal detail-modal" id="detail-modal"></div>
+</div>
+<div class="overlay" id="roulette-overlay" onclick="if(event.target===this)closeRoulette()">
+  <div class="modal roulette-card" id="roulette-modal"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- MODAL WIZARD P5 -->
+<div class="overlay" id="p5-wizard-overlay" onclick="if(event.target===this)P5.closeWizard()">
+  <div class="modal p5-wizard" id="p5-wizard"></div>
+</div>
+
+<!-- MODAL AÑADIR/EDITAR -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal">
-    <h2 id="modal-title" data-i18n="modalAddTitle">Afegir restaurant</h2>
-    <p class="modal-sub" data-i18n="modalSub">Es guardarà automàticament a Paladar.</p>
+    <h2 id="modal-title">Añadir restaurante</h2>
+    <p class="modal-sub">Se guardará automáticamente en Paladar.</p>
     <form id="restaurant-form">
       <div class="field">
-        <label data-i18n="labelName">Nom del restaurant *</label>
-        <input type="text" id="f-restaurant" required data-i18n-placeholder="phName" placeholder="Ex: Can Culleretes">
+        <label>Nombre del restaurante *</label>
+        <input type="text" id="f-restaurant" required placeholder="Ej: Can Culleretes">
       </div>
       <div class="field-row">
-        <div class="field">
-          <label data-i18n="labelCity">Ciutat *</label>
-          <input type="text" id="f-ciutat" required data-i18n-placeholder="phCity" placeholder="Ex: Barcelona">
-        </div>
-        <div class="field">
-          <label data-i18n="labelZone">Zona *</label>
-          <input type="text" id="f-zona" required data-i18n-placeholder="phZone" placeholder="Ex: Barcelona ciutat">
-        </div>
+        <div class="field"><label>Ciudad *</label><input type="text" id="f-ciutat" required placeholder="Ej: Barcelona"></div>
+        <div class="field"><label>Zona *</label><input type="text" id="f-zona" required placeholder="Ej: Barri Gòtic"></div>
       </div>
-      <div class="field">
-        <label data-i18n="labelType">Tipus de cuina *</label>
-        <input type="text" id="f-tipus" required data-i18n-placeholder="phType" placeholder="Ex: Italià">
-      </div>
-      <div class="field">
-        <label data-i18n="labelSpecialty">Especialitat / plat recomanat</label>
-        <input type="text" id="f-especialitat" data-i18n-placeholder="phSpecialty" placeholder="Ex: Pasta fresca casolana">
+      <div class="field"><label>Tipo de cocina *</label><input type="text" id="f-tipus" required placeholder="Ej: Cocina catalana"></div>
+      <div class="field"><label>Especialidad / plato recomendado</label><input type="text" id="f-especialitat" placeholder="Ej: Canelones tradicionales"></div>
+      <div class="field-row">
+        <div class="field"><label>Valoración Google (0-5)</label><input type="number" id="f-google" step="0.1" min="0" max="5" placeholder="4.5"></div>
+        <div class="field"><label>Precio medio (€/pers.)</label><input type="number" id="f-preu" step="1" min="0" placeholder="35"></div>
       </div>
       <div class="field-row">
-        <div class="field">
-          <label data-i18n="labelRating">Valoració Google (0-5)</label>
-          <input type="number" id="f-google" step="0.1" min="0" max="5" placeholder="4.5">
-        </div>
-        <div class="field">
-          <label data-i18n="labelPrice">Preu mitjà (€/pers.)</label>
-          <input type="number" id="f-preu" step="1" min="0" placeholder="35">
-        </div>
+        <div class="field"><label>Latitud (opcional)</label><input type="number" id="f-lat" step="any" placeholder="41.3851"></div>
+        <div class="field"><label>Longitud (opcional)</label><input type="number" id="f-lon" step="any" placeholder="2.1734"></div>
       </div>
-      <div class="field-row">
-        <div class="field">
-          <label data-i18n="labelLat">Latitud (opcional)</label>
-          <input type="number" id="f-lat" step="any" placeholder="41.3851">
-        </div>
-        <div class="field">
-          <label data-i18n="labelLon">Longitud (opcional)</label>
-          <input type="number" id="f-lon" step="any" placeholder="2.1734">
-        </div>
-      </div>
-      <div class="field">
-        <label data-i18n="labelMaps">Enllaç de Google Maps</label>
-        <input type="url" id="f-maps" placeholder="https://maps.google.com/...">
-      </div>
-      <div class="field">
-        <label data-i18n="labelTikTok">Enllaç de TikTok (opcional)</label>
-        <input type="url" id="f-tiktok" placeholder="https://www.tiktok.com/@...">
-      </div>
-      <div class="field">
-        <label data-i18n="labelObs">Observacions</label>
-        <textarea id="f-obs" data-i18n-placeholder="phObs" placeholder="Notes, avisos, coses a tenir en compte..."></textarea>
-      </div>
+      <div class="field"><label>Enlace de Google Maps</label><input type="url" id="f-maps" placeholder="https://maps.google.com/..."></div>
+      <div class="field"><label>Enlace de TikTok (opcional)</label><input type="url" id="f-tiktok" placeholder="https://www.tiktok.com/@..."></div>
+      <div class="field"><label>Observaciones</label><textarea id="f-obs" placeholder="Notas, avisos, cosas a tener en cuenta..."></textarea></div>
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" id="cancel-btn" data-i18n="cancel">Cancel·lar</button>
-        <button type="submit" class="btn-primary" id="save-btn" data-i18n="saveBtn">Desar restaurant</button>
+        <button type="button" class="p6-secondary" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="p6-primary" id="save-btn">Guardar restaurante</button>
       </div>
     </form>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
-
 <script>
+// --- SUPABASE CONFIG ---
 const SUPABASE_URL = 'https://yurbwfrbbvyvehpnjinv.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1cmJ3ZnJiYnZ5dmVocG5qaW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NjU5NjcsImV4cCI6MjEwMDA0MTk2N30.RJ9s9idFZsPIqfeoZTHDwoVOoATDGDFK9OLKfLJS3uw';
-
-const supabaseClient = (SUPABASE_URL.startsWith('http'))
-  ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let allData = [];
-let currentFilteredData = [];
-let userLocation = null;
 let leafletMap = null;
 let leafletMarkers = [];
-let aiConversationMemory = [];
+let userLocation = null;
+let activeProfileTab = 'visited';
 let activeStoryFilter = 'all';
-let viewMode = 'explore';
-
+let editingId = null;
 const USER_PREFS_KEY = 'paladar-prefs';
 
 function getUserPrefs() {
   const prefs = localStorage.getItem(USER_PREFS_KEY);
-  return prefs ? JSON.parse(prefs) : { visited: [], favorites: [] };
+  return prefs ? JSON.parse(prefs) : { visited: [], favorites: [], notes: {} };
 }
-
-function saveUserPrefs(prefs) {
-  localStorage.setItem(USER_PREFS_KEY, JSON.stringify(prefs));
-}
-
-function togglePref(type, id) {
-  const prefs = getUserPrefs();
-  const index = prefs[type].indexOf(id);
-  if (index === -1) {
-    prefs[type].push(id);
-  } else {
-    prefs[type].splice(index, 1);
-  }
-  saveUserPrefs(prefs);
-  render();
-}
-
-const I18N = {
-  ca: {
-    gateTitle: '🔒 Contrasenya',
-    gateDesc: 'Cal contrasenya per afegir o eliminar restaurants.',
-    gatePasswordPlaceholder: 'Contrasenya',
-    gateConfirm: 'Confirmar',
-    gateWrong: 'Contrasenya incorrecta.',
-    cancel: 'Cancel·lar',
-    installTitle: "Instal·lar l'app",
-    installBtn: '📲 Instal·la',
-    backupTitle: 'Descarregar còpia de seguretat',
-    themeTitle: 'Canviar tema',
-    heroSubtitle: 'Una guia de restaurants arreu de Catalunya — Barcelona, Costa Brava i molt més — amb valoracions reals de Google i preu estimat per persona.',
-    statRestaurants: 'restaurants',
-    statValue: 'chollos',
-    statVisited: 'visitats',
-    statZones: 'zones',
-    searchPlaceholder: 'Cerca un restaurant, ciutat o especialitat...',
-    allZones: 'Totes les zones',
-    allTypes: 'Tots els tipus',
-    sortBest: 'Millor valorats',
-    sortPriceAsc: 'Preu: de menys a més',
-    sortPriceDesc: 'Preu: de més a menos',
-    sortName: 'Nom (A-Z)',
-    cholloToggle: '💎 Només chollos',
-    geoToggle: '📍 Prop de mi',
-    mapBtnText: '🗺️ Mapa',
-    rouletteBtn: '🎲 Tria per mi',
-    storyAll: '🌟 Tots',
-    storyChollo: '💎 Top Chollos',
-    storyTapas: '🍢 Tapes',
-    storyItalian: '🍕 Italià',
-    navExplore: 'Explorar',
-    navFavorites: 'Favorits',
-    navAi: 'Gourmand',
-    navAdd: 'Afegir',
-    resultAll: (n) => `Mostrant els ${n} restaurants`,
-    resultFiltered: (n, total) => `${n} de ${total} restaurants`,
-    modalAddTitle: 'Afegir restaurant',
-    modalEditTitle: 'Editar restaurant',
-    modalSub: 'Es guardarà automàticament a Paladar.',
-    labelName: 'Nom del restaurant *',
-    phName: 'Ex: Can Culleretes',
-    labelCity: 'Ciutat *',
-    phCity: 'Ex: Barcelona',
-    labelZone: 'Zona *',
-    phZone: 'Ex: Barcelona ciutat',
-    labelType: 'Tipus de cuina *',
-    phType: 'Ex: Italià',
-    labelSpecialty: 'Especialitat / plat recomanat',
-    phSpecialty: 'Ex: Pasta fresca casolana',
-    labelRating: 'Valoració Google (0-5)',
-    labelPrice: 'Preu mitjà (€/pers.)',
-    labelLat: 'Latitud (opcional)',
-    labelLon: 'Longitud (opcional)',
-    labelMaps: 'Enllaç de Google Maps',
-    labelTikTok: 'Enllaç de TikTok (opcional)',
-    labelObs: 'Observacions',
-    phObs: 'Notes, avisos, coses a tenir en compte...',
-    saveBtn: 'Desar restaurant',
-    updateBtn: 'Actualitzar restaurant',
-    mapLink: 'Com arribar ↗',
-    shareBtn: 'Compartir ↗',
-    visitTitle: 'Marcar com a visitat',
-    favTitle: 'Marcar com a preferit',
-    editBtn: 'Editar',
-    delBtn: 'Eliminar',
-    tagChollo: '💎 Chollo',
-    tagVisited: '✓ Visitat',
-    tagFavorite: '♥ Preferit',
-    emptyTitle: 'Cap resultat',
-    emptyText: 'Prova amb un altre terme de cerca o treu algun filtre.',
-    confirmDelete: 'Eliminar aquest restaurant de Paladar?',
-    toastNoData: 'Encara no hi ha dades carregades.',
-    toastBackup: (n) => `Còpia de seguretat descarregada (${n} restaurants)`,
-    toastLoadError: 'No s\'han pogut carregar les dades.',
-    toastSaveError: 'No s\'ha pogut desar.',
-    toastDeleteError: 'No s\'ha pogut eliminar.',
-    toastDeleted: 'Restaurant eliminat',
-    toastUpdated: (name) => `${name} actualitzat`,
-    toastAdded: (name) => `${name} afegit a Paladar`,
-    aiWelcome: "¡Hola! Soc en Gourmand, el teu sommelier i assistent virtual a Paladar. Què et ve de gust menjar avui o tens algun dubte sobre l'app?",
-    aiHelloReply: "¡Hola! Estic encantat d'ajudar-te. Pots preguntar-me per restaurants, o dubtes sobre com utilitzar Paladar (com afegir llocs, què és un chollo, etc.). Què vols saber?",
-    aiHelpApp: "🔧 <b>Ajuda de Paladar:</b><br>• <b>Afegir:</b> Prem el botó '+' de baix. Et demanarà contrasenya.<br>• <b>Chollos:</b> Són llocs amb Google ≥ 4.6 i preu ≤ 30€.<br>• <b>Favorits:</b> Prem el cor en qualsevol targeta.<br>• <b>Còpia de seguretat:</b> Prem el botó '💾' a dalt a la dreta.",
-    aiNotFound: "Ostres, no trobo cap restaurant específic amb aquesta descripció a la guia. Prova amb un altre criteri o pregunta'm com funciona l'app.",
-    aiMatchIntro: (n) => `T'he trobat ${n} opcions ideals:\n`,
-    aiInputPlaceholder: "Pregunta a Gourmand..."
-  },
-  es: {
-    gateTitle: '🔒 Contraseña',
-    gateDesc: 'Se necesita contraseña para añadir o eliminar restaurantes.',
-    gatePasswordPlaceholder: 'Contraseña',
-    gateConfirm: 'Confirmar',
-    gateWrong: 'Contraseña incorrecta.',
-    cancel: 'Cancelar',
-    installTitle: 'Instalar la app',
-    installBtn: '📲 Instalar',
-    backupTitle: 'Descargar copia de seguridad',
-    themeTitle: 'Cambiar tema',
-    heroSubtitle: 'Una guía de restaurantes por toda Catalunya — Barcelona, Costa Brava y mucho más — con valoraciones reales de Google y precio estimado por persona.',
-    statRestaurants: 'restaurantes',
-    statValue: 'chollos',
-    statVisited: 'visitados',
-    statZones: 'zonas',
-    searchPlaceholder: 'Busca un restaurante, ciudad o especialidad...',
-    allZones: 'Todas las zonas',
-    allTypes: 'Todos los tipos',
-    sortBest: 'Mejor valorados',
-    sortPriceAsc: 'Precio: de menos a más',
-    sortPriceDesc: 'Precio: de más a menos',
-    sortName: 'Nombre (A-Z)',
-    cholloToggle: '💎 Solo chollos',
-    geoToggle: '📍 Cerca de mí',
-    mapBtnText: '🗺️ Mapa',
-    rouletteBtn: '🎲 Elige por mí',
-    storyAll: '🌟 Todos',
-    storyChollo: '💎 Top Chollos',
-    storyTapas: '🍢 Tapas',
-    storyItalian: '🍕 Italiano',
-    navExplore: 'Explorar',
-    navFavorites: 'Favoritos',
-    navAi: 'Gourmand',
-    navAdd: 'Añadir',
-    resultAll: (n) => `Mostrando los ${n} restaurantes`,
-    resultFiltered: (n, total) => `${n} de ${total} restaurantes`,
-    modalAddTitle: 'Añadir restaurante',
-    modalEditTitle: 'Editar restaurante',
-    modalSub: 'Se guardará automáticamente en Paladar.',
-    labelName: 'Nombre del restaurante *',
-    phName: 'Ej: Can Culleretes',
-    labelCity: 'Ciudad *',
-    phCity: 'Ej: Barcelona',
-    labelZone: 'Zona *',
-    phZone: 'Ej: Barcelona ciudad',
-    labelType: 'Tipo de cocina *',
-    phType: 'Ej: Italiana',
-    labelSpecialty: 'Especialidad / plato recomendado',
-    phSpecialty: 'Ej: Pasta fresca casera',
-    labelRating: 'Valoración Google (0-5)',
-    labelPrice: 'Precio medio (€/pers.)',
-    labelLat: 'Latitud (opcional)',
-    labelLon: 'Longitud (opcional)',
-    labelMaps: 'Enlace de Google Maps',
-    labelTikTok: 'Enlace de TikTok (opcional)',
-    labelObs: 'Observaciones',
-    phObs: 'Notas, avisos, cosas a tener en cuenta...',
-    saveBtn: 'Guardar restaurante',
-    updateBtn: 'Actualizar restaurante',
-    mapLink: 'Cómo llegar ↗',
-    shareBtn: 'Compartir ↗',
-    visitTitle: 'Marcar como visitado',
-    favTitle: 'Marcar como favorito',
-    editBtn: 'Editar',
-    delBtn: 'Eliminar',
-    tagChollo: '💎 Chollo',
-    tagVisited: '✓ Visitado',
-    tagFavorite: '♥ Favorito',
-    emptyTitle: 'Sin resultados',
-    emptyText: 'Prueba con otro término de búsqueda o quita algún filtro.',
-    confirmDelete: '¿Eliminar este restaurante de Paladar?',
-    toastNoData: 'Todavía no hay datos cargados.',
-    toastBackup: (n) => `Copia de seguridad descargada (${n} restaurantes)`,
-    toastLoadError: 'No se han podido cargar los datos.',
-    toastSaveError: 'No se ha podido guardar.',
-    toastDeleteError: 'No se ha podido eliminar.',
-    toastDeleted: 'Restaurante eliminado',
-    toastUpdated: (name) => `${name} actualizado`,
-    toastAdded: (name) => `${name} añadido a Paladar`,
-    aiWelcome: "¡Hola! Soy Gourmand, tu sommelier y asistente virtual en Paladar. ¿Qué te apetece comer hoy o tienes alguna duda sobre la app?",
-    aiHelloReply: "¡Hola! Estoy encantado de ayudarte. Puedes preguntarme por restaurantes o dudas sobre cómo usar Paladar (cómo añadir sitios, qué es un chollo, etc.). ¿Qué deseas saber?",
-    aiHelpApp: "🔧 <b>Ayuda de Paladar:</b><br>• <b>Añadir:</b> Pulsa el botón '+' inferior. Pedirá contraseña.<br>• <b>Chollos:</b> Sitios con Google ≥ 4.6 y precio ≤ 30€.<br>• <b>Favoritos:</b> Pulsa el corazón en cualquier tarjeta.<br>• <b>Copia de seguridad:</b> Pulsa el botón '💾' arriba a la derecha.",
-    aiNotFound: "Vaya, no encuentro ningún restaurante específico con esa descripción en la guía. Prueba con otro criterio o pregúntame cómo funciona la app.",
-    aiMatchIntro: (n) => `¡Te he encontrado ${n} opciones ideales:\n`,
-    aiInputPlaceholder: "Pregunta a Gourmand..."
-  },
-  en: {
-    gateTitle: '🔒 Password',
-    gateDesc: 'A password is required to add or remove restaurants.',
-    gatePasswordPlaceholder: 'Password',
-    gateConfirm: 'Confirm',
-    gateWrong: 'Incorrect password.',
-    cancel: 'Cancel',
-    installTitle: 'Install the app',
-    installBtn: '📲 Install',
-    backupTitle: 'Download backup',
-    themeTitle: 'Switch theme',
-    heroSubtitle: 'A restaurant guide across Catalonia — Barcelona, the Costa Brava and much more — with real Google ratings and estimated price per person.',
-    statRestaurants: 'restaurants',
-    statValue: 'best value',
-    statVisited: 'visited',
-    statZones: 'areas',
-    searchPlaceholder: 'Search a restaurant, city or specialty...',
-    allZones: 'All areas',
-    allTypes: 'All cuisines',
-    sortBest: 'Top rated',
-    sortPriceAsc: 'Price: low to high',
-    sortPriceDesc: 'Price: high to low',
-    sortName: 'Name (A-Z)',
-    cholloToggle: '💎 Best value only',
-    geoToggle: '📍 Near me',
-    mapBtnText: '🗺️ Map',
-    rouletteBtn: '🎲 Pick for me',
-    storyAll: '🌟 All',
-    storyChollo: '💎 Top Values',
-    storyTapas: '🍢 Tapas',
-    storyItalian: '🍕 Italian',
-    navExplore: 'Explore',
-    navFavorites: 'Favorites',
-    navAi: 'Gourmand',
-    navAdd: 'Add',
-    resultAll: (n) => `Showing all ${n} restaurants`,
-    resultFiltered: (n, total) => `${n} of ${total} restaurants`,
-    modalAddTitle: 'Add restaurant',
-    modalEditTitle: 'Edit restaurant',
-    modalSub: "This will be saved automatically to Paladar.",
-    labelName: 'Restaurant name *',
-    phName: 'E.g.: Can Culleretes',
-    labelCity: 'City *',
-    phCity: 'E.g.: Barcelona',
-    labelZone: 'Area *',
-    phZone: 'E.g.: Barcelona city',
-    labelType: 'Cuisine type *',
-    phType: 'E.g.: Italian',
-    labelSpecialty: 'Specialty / recommended dish',
-    phSpecialty: 'E.g.: Homemade fresh pasta',
-    labelRating: 'Google rating (0-5)',
-    labelPrice: 'Average price (€/person)',
-    labelLat: 'Latitude (optional)',
-    labelLon: 'Longitude (optional)',
-    labelMaps: 'Google Maps link',
-    labelTikTok: 'TikTok link (optional)',
-    labelObs: 'Notes',
-    phObs: 'Notes, warnings, things to keep in mind...',
-    saveBtn: 'Save restaurant',
-    updateBtn: 'Update restaurant',
-    mapLink: 'Directions ↗',
-    shareBtn: 'Share ↗',
-    visitTitle: 'Mark as visited',
-    favTitle: 'Mark as favorite',
-    editBtn: 'Edit',
-    delBtn: 'Delete',
-    tagChollo: '💎 Best value',
-    tagVisited: '✓ Visited',
-    tagFavorite: '♥ Favorite',
-    emptyTitle: 'No results',
-    emptyText: 'Try a different search term or remove a filter.',
-    confirmDelete: 'Delete this restaurant from Paladar?',
-    toastNoData: 'No data loaded yet.',
-    toastBackup: (n) => `Backup downloaded (${n} restaurants)`,
-    toastLoadError: 'Could not load the data.',
-    toastSaveError: 'Could not save.',
-    toastDeleteError: 'Could not delete.',
-    toastDeleted: 'Restaurant deleted',
-    toastUpdated: (name) => `${name} updated`,
-    toastAdded: (name) => `${name} added to Paladar`,
-    aiWelcome: "Hello! I'm Gourmand, your sommelier and virtual assistant at Paladar. What would you like to eat today or do you have any questions about the app?",
-    aiHelloReply: "Hello! I'm delighted to help. You can ask me about restaurants or how to use Paladar (adding places, what a best-value spot is, etc.). What would you like to know?",
-    aiHelpApp: "🔧 <b>Paladar Help:</b><br>• <b>Add:</b> Tap the '+' button below. Password required.<br>• <b>Best value:</b> Places with Google ≥ 4.6 and price ≤ 30€.<br>• <b>Favorites:</b> Tap the heart on any card.<br>• <b>Backup:</b> Tap the '💾' button on the top right.",
-    aiNotFound: "Sorry, I couldn't find any specific restaurant matching that description. Try another criteria or ask me how the app works.",
-    aiMatchIntro: (n) => `I found ${n} ideal options:\n`,
-    aiInputPlaceholder: "Ask Gourmand..."
-  }
-};
-
-const LANG_KEY = 'paladar-lang';
-function detectDefaultLang() {
-  const nav = navigator.language || '';
-  if (nav.startsWith('es')) return 'es';
-  if (nav.startsWith('ca')) return 'ca';
-  if (nav.startsWith('en')) return 'en';
-  return 'ca';
-}
-let currentLang = localStorage.getItem(LANG_KEY) || detectDefaultLang();
-
-function t(key, ...args) {
-  const entry = I18N[currentLang]?.[key] || I18N['ca'][key];
-  return typeof entry === 'function' ? entry(...args) : entry;
-}
-
-function applyStaticI18n() {
-  document.documentElement.lang = currentLang;
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    el.textContent = t(el.getAttribute('data-i18n'));
-  });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-    el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
-  });
-  document.querySelectorAll('[data-i18n-title]').forEach(el => {
-    el.title = t(el.getAttribute('data-i18n-title'));
-  });
-  document.getElementById('lang-select').value = currentLang;
-  document.getElementById('ai-welcome-msg').textContent = t('aiWelcome');
-  document.getElementById('ai-input').placeholder = t('aiInputPlaceholder');
-}
-
-async function loadData() {
-  if (!supabaseClient) return;
-  const { data, error } = await supabaseClient
-    .from('restaurants')
-    .select('*')
-    .order('restaurant', { ascending: true });
-  if (error) {
-    console.error(error);
-    showToast(t('toastLoadError'));
-    allData = [];
-    return;
-  }
-  allData = data;
-  await autoGeocodeMissing();
-}
-
-async function autoGeocodeMissing() {
-  for (let d of allData) {
-    if (!d.lat || !d.lon) {
-      try {
-        const query = encodeURIComponent(`${d.restaurant}, ${d.ciutat}, Catalunya`);
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`);
-        const json = await res.json();
-        if (json && json.length > 0) {
-          d.lat = parseFloat(json[0].lat);
-          d.lon = parseFloat(json[0].lon);
-          await supabaseClient.from('restaurants').update({ lat: d.lat, lon: d.lon }).eq('id', d.id);
-        }
-      } catch (err) {}
-    }
-  }
-  updateMapMarkers(allData);
-}
-
-async function insertRestaurant(entry) {
-  const { data, error } = await supabaseClient.from('restaurants').insert([entry]).select();
-  if (error) { console.error(error); showToast(t('toastSaveError')); return null; }
-  return data[0];
-}
-
-async function updateRestaurant(id, patch) {
-  const { data, error } = await supabaseClient.from('restaurants').update(patch).eq('id', id).select();
-  if (error) { showToast("Error: " + (error.message || 'No s\'ha pogut actualitzar')); return null; }
-  return data[0];
-}
-
-async function deleteRestaurant(id) {
-  const { error } = await supabaseClient.from('restaurants').delete().eq('id', id);
-  if (error) { showToast(t('toastDeleteError')); return false; }
-  return true;
-}
+function saveUserPrefs(prefs) { localStorage.setItem(USER_PREFS_KEY, JSON.stringify(prefs)); }
 
 function showToast(msg) {
   const tbox = document.getElementById('toast');
@@ -896,107 +401,255 @@ function showToast(msg) {
   setTimeout(() => tbox.classList.remove('show'), 3000);
 }
 
-function populateSelects() {
-  const fz = document.getElementById('filter-zona');
-  const ft = document.getElementById('filter-tipus');
-  const currentZ = fz.value;
-  const currentT = ft.value;
+// --- AUTH ---
+const SITE_PASSWORD = 'Orisabio5?';
+const GATE_KEY = 'restaurants-guia-unlocked';
+let pendingAction = null;
 
-  fz.innerHTML = `<option value="">${t('allZones')}</option>`;
-  ft.innerHTML = `<option value="">${t('allTypes')}</option>`;
-  const zonesNow = [...new Set(allData.map(d => d.zona))].sort();
-  const typesNow = [...new Set(allData.map(d => d.tipus))].sort();
-  zonesNow.forEach(z => { const o = document.createElement('option'); o.value = z; o.textContent = z; fz.appendChild(o); });
-  typesNow.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; ft.appendChild(o); });
-
-  fz.value = currentZ;
-  ft.value = currentT;
+function requireAuth(action) {
+  if (localStorage.getItem(GATE_KEY) === 'yes') { action(); return; }
+  pendingAction = action;
+  document.getElementById('gate-password').value = '';
+  document.getElementById('gate-overlay').style.display = 'flex';
+  document.getElementById('gate-password').focus();
 }
 
-function updateStats(filtered) {
-  const prefs = getUserPrefs();
-  document.getElementById('stat-total').textContent = allData.length;
-  document.getElementById('stat-chollo').textContent = allData.filter(isChollo).length;
-  document.getElementById('stat-visited').textContent = prefs.visited.length;
-  document.getElementById('stat-zones').textContent = new Set(allData.map(d => d.zona)).size;
-  const rc = document.getElementById('result-count');
-  rc.textContent = filtered.length === allData.length
-    ? t('resultAll', filtered.length)
-    : t('resultFiltered', filtered.length, allData.length);
-}
-
-function isChollo(d) {
-  return d.google != null && d.preu_mig != null && d.google >= 4.6 && d.preu_mig <= 30;
-}
-
-function localizedField(d, base) {
-  let val = d[base] || '';
-  if (currentLang === 'es') {
-    val = d[base + '_es'] || d[base] || '';
-    val = val.replace(/degustació/g, 'degustación')
-             .replace(/creatiu/g, 'creativo')
-             .replace(/mediterrani/g, 'mediterráneo')
-             .replace(/de mercat/g, 'de mercado')
-             .replace(/casolana/g, 'casera')
-             .replace(/fresca/g, 'fresca')
-             .replace(/oberta/g, 'abierta')
-             .replace(/sorpresa/g, 'sorpresa')
-             .replace(/bunyols de vent i galtes de porc/g, 'buñuelos de viento y carrilleras de cerdo')
-             .replace(/Plats petits d'autor cuinats sense forn ni foc/g, 'Platos pequeños de autor cocinados sin horno ni fuego');
-  } else if (currentLang === 'en') {
-    val = d[base + '_en'] || d[base] || '';
-    val = val.replace(/Menú degustació mediterrani creatiu/g, 'Creative Mediterranean tasting menu')
-             .replace(/Barra amb xefs a la vista/g, 'Chef counter bar')
-             .replace(/cuina oberta/g, 'open kitchen')
-             .replace(/casolana/g, 'homemade');
+document.getElementById('gate-submit').addEventListener('click', () => {
+  if (document.getElementById('gate-password').value === SITE_PASSWORD) {
+    localStorage.setItem(GATE_KEY, 'yes');
+    document.getElementById('gate-overlay').style.display = 'none';
+    if (pendingAction) { pendingAction(); pendingAction = null; }
+  } else {
+    alert('Contraseña incorrecta');
   }
-  return val;
+});
+document.getElementById('gate-cancel').addEventListener('click', () => {
+  document.getElementById('gate-overlay').style.display = 'none';
+});
+
+// --- SPA ROUTING ---
+window.switchView = function(viewId, btnElement) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const targetView = document.getElementById(viewId);
+  if(targetView) targetView.classList.add('active');
+  
+  if (btnElement) {
+    document.querySelectorAll('.bottom-nav .nav-item').forEach(b => b.classList.remove('active'));
+    btnElement.classList.add('active');
+  }
+
+  if (viewId === 'view-home' && window.P6) P6.refresh();
+  if (viewId === 'view-search') { renderSearch(); if(leafletMap) setTimeout(() => leafletMap.invalidateSize(), 200); }
+  if (viewId === 'view-profile') renderProfile();
 }
 
-function calculateDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-            Math.sin(dLon/2) * Math.sin(dLon/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-  return R * c;
+function createCardElement(d, prefs) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  const chollo = d.google >= 4.6 && d.preu_mig <= 30;
+  const isVisited = prefs.visited.includes(d.id);
+  const isFavorite = prefs.favorites.includes(d.id);
+  const userNote = prefs.notes?.[d.id] || '';
+  let distText = '';
+  if (userLocation && d.lat && d.lon) {
+    const dist = calculateDistance(userLocation.lat, userLocation.lon, d.lat, d.lon);
+    distText = `${dist.toFixed(1)} km`;
+  }
+  const cuisine = escapeHtml(d.tipus || '');
+  const city = escapeHtml(d.ciutat || d.zona || 'Cataluña');
+  card.innerHTML = `
+    <div class="card-visual">
+      <div class="food-icon">${chollo ? '💎' : (d.tipus||'').toLowerCase().includes('sushi') ? '🍣' : (d.tipus||'').toLowerCase().includes('pizza') ? '🍕' : '🍽️'}</div>
+      <button class="card-heart" aria-label="${isFavorite ? 'Quitar favorito' : 'Guardar favorito'}" onclick="event.stopPropagation();toggleAction('favorites','${d.id}')">${isFavorite ? '♥' : '♡'}</button>
+    </div>
+    <div class="card-content">
+      <div class="card-top">
+        <div style="min-width:0"><h3 class="card-title">${escapeHtml(d.restaurant)}</h3><div class="card-meta"><span>${cuisine}</span><span class="dot">•</span><span>${city}</span>${distText?`<span class="dot">•</span><span>📍 ${distText}</span>`:''}</div></div>
+        <div class="rating-badge">★ ${d.google || '—'}</div>
+      </div>
+      <div class="tag-row">
+        ${chollo ? `<span class="tag chollo">💎 Chollo</span>` : ''}
+        ${isVisited ? `<span class="tag visited">✓ Visitado</span>` : ''}
+      </div>
+      ${d.especialitat ? `<p class="esp">${escapeHtml(d.especialitat)}</p>` : ''}
+      ${d.observacions ? `<p class="obs">${escapeHtml(d.observacions)}</p>` : ''}
+      ${isVisited ? `<div class="card-note-box">💬 <input type="text" value="${escapeHtml(userNote)}" placeholder="Añadir nota personal..." onchange="saveUserNote('${d.id}', this.value)"></div>` : ''}
+      <div class="card-foot"><div class="price"><b>${d.preu_mig ? Math.round(d.preu_mig)+'€' : '—'}</b> / pers.</div></div>
+      <div class="card-actions-main">
+        <button class="card-primary" onclick="openDetail('${d.id}')">Ver restaurante</button>
+        <button class="card-secondary" onclick="event.stopPropagation();toggleAction('visited','${d.id}')">${isVisited ? '✓ Ya visitado' : '○ Visitar'}</button>
+      </div>
+      <div class="card-links">
+        ${d.maps_url ? `<a href="${escapeHtml(d.maps_url)}" target="_blank" rel="noopener">📍 Maps ↗</a>` : ''}
+        ${d.tiktok_url ? `<a href="${escapeHtml(d.tiktok_url)}" target="_blank" rel="noopener">🎬 TikTok</a>` : ''}
+        <button class="share-btn" onclick="shareRestaurant('${d.id}')">↗ Compartir</button>
+      </div>
+      <div class="card-tools"><button class="edit" onclick="triggerEdit('${d.id}')">Editar</button><button class="del" onclick="triggerDelete('${d.id}')">Eliminar</button></div>
+    </div>`;
+  return card;
 }
 
-function render() {
-  const q = document.getElementById('search').value.trim().toLowerCase();
+window.saveUserNote = function(id, text) {
+  const prefs = getUserPrefs();
+  if(!prefs.notes) prefs.notes = {};
+  prefs.notes[id] = text;
+  saveUserPrefs(prefs);
+  showToast('¡Nota personal guardada!');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+window.toggleAction = function(type, id) {
+  const prefs = getUserPrefs();
+  const index = prefs[type].indexOf(id);
+  if (index === -1) prefs[type].push(id);
+  else prefs[type].splice(index, 1);
+  saveUserPrefs(prefs);
+  
+  const activeView = document.querySelector('.view.active')?.id;
+  if(activeView === 'view-search') renderSearch();
+  if(activeView === 'view-profile') renderProfile();
+  if(window.P6) P6.refresh();
+}
+
+window.shareMyList = function() {
+  const prefs = getUserPrefs();
+  const favs = allData.filter(d => prefs.favorites.includes(d.id)).map(d => d.restaurant).join(', ');
+  const text = `🍴 Mis favoritos en Paladar:\n${favs || '¡Ningún lugar guardado todavía!'}`;
+  if (navigator.share) {
+    navigator.share({ title: 'Lista Paladar', text: text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text);
+    showToast('¡Lista copiada!');
+  }
+}
+
+window.triggerRoulette = function() {
+  if (!allData.length) return;
+  const pool=[...allData]; let i=0;
+  const modal=document.getElementById('roulette-modal'); document.getElementById('roulette-overlay').classList.add('show');
+  modal.innerHTML=`<div class="roulette-icon">🎲</div><h2>La Ruleta de Paladar</h2><p style="color:var(--ink-soft)">Deja que Paladar decida por ti.</p><div style="font-size:30px;font-weight:900;margin:28px 0;color:var(--accent)">🍽️</div>`;
+  const timer=setInterval(()=>{ const d=pool[Math.floor(Math.random()*pool.length)]; modal.querySelector('h2').textContent=d.restaurant; i++; if(i>13){clearInterval(timer); showRouletteWinner(d);} },90);
+};
+function showRouletteWinner(d){ if(typeof confetti==='function') confetti({particleCount:140,spread:80,origin:{y:.55}}); const modal=document.getElementById('roulette-modal'); modal.innerHTML=`<div class="roulette-icon">🎉</div><div style="font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.12em">HOY TOCA</div><h2 style="font-size:30px;margin:8px 0">${escapeHtml(d.restaurant)}</h2><p style="color:var(--ink-soft);margin:0">${escapeHtml(d.tipus||'')} · ${escapeHtml(d.zona||d.ciutat||'')} · ★ ${d.google||'—'}</p><div style="display:flex;gap:10px;justify-content:center;margin-top:26px"><button class="p6-secondary" onclick="closeRoulette()">Seguir explorando</button><button class="p6-primary" onclick="closeRoulette();openDetail('${d.id}')">Ver restaurante →</button></div>`; }
+
+window.openDetail = function(id) {
+  const d = allData.find(x => String(x.id) === String(id));
+  if (!d) return;
+  const prefs = getUserPrefs();
+  const fav = prefs.favorites.includes(d.id);
+  const visited = prefs.visited.includes(d.id);
+  const price = d.preu_mig ? `${Math.round(d.preu_mig)}€ por persona` : '—';
+  const location = d.zona || d.ciutat || '—';
+  const cuisine = d.tipus || '—';
+  const specialty = d.especialitat || '—';
+  const observations = d.observacions || '';
+  const why = d.especialitat
+    ? `Una opción para descubrir en ${escapeHtml(location)} con ${escapeHtml(specialty.toLowerCase())}.`
+    : `Una opción para descubrir en ${escapeHtml(location)}.`;
+
+  const similar = allData
+    .filter(x => String(x.id) !== String(d.id))
+    .map(x => ({ x, score:
+      (x.tipus && d.tipus && x.tipus.toLowerCase() === d.tipus.toLowerCase() ? 3 : 0) +
+      (x.zona && d.zona && x.zona.toLowerCase() === d.zona.toLowerCase() ? 2 : 0) +
+      (x.google && d.google ? Math.max(0, 1 - Math.abs(Number(x.google)-Number(d.google))) : 0)
+    }))
+    .sort((a,b) => b.score-a.score)
+    .slice(0,3)
+    .map(o => o.x);
+
+  const similarHtml = similar.length ? `
+    <section class="detail-similar">
+      <h3>También te puede gustar</h3>
+      <div class="similar-grid">
+        ${similar.map(x => `
+          <button class="similar-card" onclick="openDetail('${String(x.id).replace(/'/g,"&#39;")}')">
+            <span class="similar-icon">🍽️</span>
+            <span class="similar-name">${escapeHtml(x.restaurant)}</span>
+            <span class="similar-meta">★ ${x.google || '—'} · ${escapeHtml(x.tipus || '')}</span>
+          </button>`).join('')}
+      </div>
+    </section>` : '';
+
+  document.getElementById('detail-modal').innerHTML = `
+    <div class="detail-hero">
+      <div class="detail-kicker">PALADAR</div>
+      <div class="detail-top">
+        <div>
+          <h2>${escapeHtml(d.restaurant)}</h2>
+          <div class="detail-subline">${escapeHtml(cuisine)} · ${escapeHtml(location)}</div>
+        </div>
+        <button class="card-heart" aria-label="Cerrar" onclick="closeDetail()">✕</button>
+      </div>
+      <div class="detail-badges">
+        <span class="rating-badge">★ ${d.google || '—'}</span>
+        ${d.preu_mig ? `<span class="tag tipus">€ ${Math.round(d.preu_mig)}</span>` : ''}
+        ${d.google >= 4.6 && d.preu_mig <= 30 ? `<span class="tag chollo">💎 Chollo</span>` : ''}
+      </div>
+    </div>
+    <div class="detail-body">
+      <div class="detail-section">
+        <h3>Sobre este restaurante</h3>
+        <div class="detail-grid">
+          <div class="detail-info"><small>COCINA</small><b>${escapeHtml(cuisine)}</b></div>
+          <div class="detail-info"><small>ESPECIALIDAD</small><b>${escapeHtml(specialty)}</b></div>
+          <div class="detail-info"><small>UBICACIÓN</small><b>${escapeHtml(location)}</b></div>
+          <div class="detail-info"><small>PRECIO</small><b>${escapeHtml(price)}</b></div>
+        </div>
+      </div>
+      ${observations ? `<div class="detail-note">${escapeHtml(observations)}</div>` : ''}
+      <div class="detail-why">
+        <span class="why-icon">✨</span>
+        <div><h3>¿Por qué puede gustarte?</h3><p>${why}</p></div>
+      </div>
+      <div class="detail-actions">
+        ${d.maps_url ? `<a href="${escapeHtml(d.maps_url)}" target="_blank" rel="noopener" class="action-primary">📍 Cómo llegar</a>` : ''}
+        <button onclick="toggleAction('favorites','${String(d.id).replace(/'/g,"&#39;")}');openDetail('${String(d.id).replace(/'/g,"&#39;")}')">${fav ? '♥ Quitar favorito' : '♡ Guardar favorito'}</button>
+        <button onclick="toggleAction('visited','${String(d.id).replace(/'/g,"&#39;")}');openDetail('${String(d.id).replace(/'/g,"&#39;")}')">${visited ? '✓ Ya visitado' : '✓ Marcar como visitado'}</button>
+        <button onclick="shareRestaurant('${String(d.id).replace(/'/g,"&#39;")}')">↗ Compartir</button>
+      </div>
+      ${similarHtml}
+    </div>`;
+  document.getElementById('detail-overlay').classList.add('show');
+  document.getElementById('detail-modal').dataset.restaurantId = d.id;
+  document.body.classList.add('modal-open');
+};
+window.closeDetail=()=>{document.getElementById('detail-overlay').classList.remove('show');document.body.classList.remove('modal-open');};
+window.shareRestaurant=function(id){const d=allData.find(x=>String(x.id)===String(id));if(!d)return;const text=`🍴 ${d.restaurant} — ${d.tipus||''} · ${d.zona||d.ciutat||''} · ★ ${d.google||'—'}\nPaladar`;if(navigator.share)navigator.share({title:d.restaurant,text}).catch(()=>{});else{navigator.clipboard?.writeText(text);showToast('¡Lista copiada!');}};
+window.closeRoulette=()=>document.getElementById('roulette-overlay').classList.remove('show');
+
+function renderSearch() {
+  const q = document.getElementById('search').value.toLowerCase();
   const fz = document.getElementById('filter-zona').value;
   const ft = document.getElementById('filter-tipus').value;
   const sortBy = document.getElementById('sort-by').value;
   const cholloOnly = document.getElementById('chollo-toggle').classList.contains('active');
-  const geoActive = document.getElementById('geo-toggle').classList.contains('active-geo');
   const prefs = getUserPrefs();
 
   let filtered = allData.filter(d => {
-    if (viewMode === 'favorites' && !prefs.favorites.includes(d.id)) return false;
-
-    if (activeStoryFilter === 'chollo' && !isChollo(d)) return false;
     if (activeStoryFilter === 'barcelona' && !d.zona.toLowerCase().includes('barcelona')) return false;
     if (activeStoryFilter === 'costa brava' && !d.zona.toLowerCase().includes('costa brava')) return false;
-    if (activeStoryFilter === 'tapes' && !d.tipus.toLowerCase().includes('tapes')) return false;
-    if (activeStoryFilter === 'italià' && !d.tipus.toLowerCase().includes('italià')) return false;
+    if (activeStoryFilter === 'tapes' && !d.tipus.toLowerCase().includes('tapas')) return false;
 
     if (fz && d.zona !== fz) return false;
     if (ft && d.tipus !== ft) return false;
-    if (cholloOnly && !isChollo(d)) return false;
-    if (q) {
-      const hay = `${d.restaurant} ${d.ciutat} ${d.especialitat} ${d.tipus}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
+    if (cholloOnly && !(d.google >= 4.6 && d.preu_mig <= 30)) return false;
+    if (q && !`${d.restaurant} ${d.ciutat} ${d.tipus} ${d.especialitat}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
-  if (geoActive && userLocation) {
-    filtered.forEach(d => {
-      d._distance = (d.lat && d.lon) ? calculateDistance(userLocation.lat, userLocation.lon, d.lat, d.lon) : 99999;
-    });
-    filtered.sort((a, b) => a._distance - b._distance);
+  if (userLocation) {
+    const maxRadiusKm = 25;
+    filtered = filtered
+      .map(d => ({ d, distance: (Number.isFinite(Number(d.lat)) && Number.isFinite(Number(d.lon)))
+        ? calculateDistance(userLocation.lat, userLocation.lon, Number(d.lat), Number(d.lon))
+        : Infinity }))
+      .filter(x => x.distance <= maxRadiusKm)
+      .sort((a,b) => a.distance - b.distance)
+      .map(x => x.d);
   } else {
     filtered.sort((a, b) => {
       if (sortBy === 'google-desc') return (b.google||0) - (a.google||0);
@@ -1007,127 +660,59 @@ function render() {
     });
   }
 
-  currentFilteredData = filtered;
-  updateStats(filtered);
-  renderGrid(filtered);
+  document.getElementById('result-count').textContent = `${filtered.length} restaurantes encontrados`;
+  
+  const grid = document.getElementById('main-grid');
+  grid.innerHTML = '';
+  filtered.forEach(d => grid.appendChild(createCardElement(d, prefs)));
+  
   updateMapMarkers(filtered);
 }
 
-function renderGrid(filtered) {
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '';
-
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty"><h3>${t('emptyTitle')}</h3><p>${t('emptyText')}</p></div>`;
-    return;
-  }
-
+function renderProfile() {
   const prefs = getUserPrefs();
+  const total = allData.length;
+  const visitedCount = prefs.visited.length;
+  
+  document.getElementById('count-visited').textContent = visitedCount;
+  document.getElementById('count-favorites').textContent = prefs.favorites.length;
+  document.getElementById('stat-visited').textContent = visitedCount;
+  document.getElementById('stat-favorites').textContent = prefs.favorites.length;
+  document.getElementById('stat-cities').textContent = new Set(allData.filter(d => prefs.visited.includes(d.id)).map(d => d.ciutat || d.zona).filter(Boolean)).size;
+  
+  const percent = total === 0 ? 0 : Math.round((visitedCount / total) * 100);
+  document.getElementById('profile-progress').style.width = percent + '%';
+  document.getElementById('profile-progress-text').textContent = `Has descubierto ${visitedCount} de ${total} restaurantes (${percent}%)`;
+  
+  let level = "Explorador Novato";
+  if (visitedCount > 10) level = "Foodie Habitual";
+  if (visitedCount > 30) level = "Crítico Gastronómico";
+  if (visitedCount > 60) level = "Maestro del Paladar";
+  document.getElementById('profile-level-badge').textContent = "Nivel: " + level;
 
-  filtered.forEach(d => {
-    const card = document.createElement('div');
-    card.className = 'card';
-    const chollo = isChollo(d);
-    const ratingText = d.google != null ? d.google.toFixed(1) : '—';
-    const priceText = d.preu_mig != null ? `${Math.round(d.preu_mig)}€` : (d.preu || '—');
-    const distText = (d._distance !== undefined && d._distance < 99999) ? ` • 📍 ${d._distance.toFixed(1)} km` : '';
-    
-    const isVisited = prefs.visited.includes(d.id);
-    const isFavorite = prefs.favorites.includes(d.id);
-
-    card.innerHTML = `
-      <div class="card-top">
-        <h3 class="card-title">${escapeHtml(d.restaurant)}</h3>
-        <div class="rating-badge">★ ${ratingText}</div>
-      </div>
-      <div class="tag-row">
-        <span class="tag zona">${escapeHtml(d.zona)}${distText}</span>
-        <span class="tag tipus">${escapeHtml(d.tipus)}</span>
-        ${chollo ? `<span class="tag chollo">${t('tagChollo')}</span>` : ''}
-        ${isVisited ? `<span class="tag visited">${t('tagVisited')}</span>` : ''}
-        ${isFavorite ? `<span class="tag favorite">${t('tagFavorite')}</span>` : ''}
-      </div>
-      <p class="esp">${escapeHtml(localizedField(d, 'especialitat'))}</p>
-      ${localizedField(d, 'observacions') ? `<p class="obs">${escapeHtml(localizedField(d, 'observacions'))}</p>` : ''}
-      <div class="card-foot">
-        <div class="price"><b>${priceText}</b> / pers.</div>
-        <div class="card-actions">
-          <div class="card-links">
-            ${d.maps_url ? `<a href="${escapeAttr(d.maps_url)}" target="_blank" rel="noopener">${t('mapLink')}</a>` : ''}
-            ${d.tiktok_url ? `<a href="${escapeAttr(d.tiktok_url)}" target="_blank" rel="noopener" style="background:var(--ink);color:var(--bg);">TikTok 🎬</a>` : ''}
-            <button class="share-btn" data-name="${escapeAttr(d.restaurant)}" data-zone="${escapeAttr(d.zona)}" data-url="${escapeAttr(d.maps_url || '')}">${t('shareBtn')}</button>
-          </div>
-          <div class="card-tools">
-            <button class="visit-toggle" data-id="${d.id}" title="${t('visitTitle')}">${isVisited ? '✓' : '○'}</button>
-            <button class="fav-toggle" data-id="${d.id}" title="${t('favTitle')}">${isFavorite ? '♥' : '♡'}</button>
-            <button class="edit" data-id="${d.id}">${t('editBtn')}</button>
-            <button class="del" data-id="${d.id}">${t('delBtn')}</button>
-          </div>
-        </div>
-      </div>
-    `;
-    grid.appendChild(card);
-  });
-
-  grid.querySelectorAll('.share-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const name = e.currentTarget.getAttribute('data-name');
-      const zone = e.currentTarget.getAttribute('data-zone');
-      const url = e.currentTarget.getAttribute('data-url');
-      const text = `🍴 Paladar: *${name}* (${zone}). ${url ? 'Mapa: ' + url : ''}`;
-      if (navigator.share) {
-        navigator.share({ title: name, text: text, url: url || window.location.href }).catch(() => {});
-      } else {
-        navigator.clipboard.writeText(text);
-        showToast('Enllaç copiat / compartit!');
-      }
-    });
-  });
-
-  grid.querySelectorAll('button.visit-toggle').forEach(btn => {
-    btn.addEventListener('click', (e) => togglePref('visited', e.currentTarget.getAttribute('data-id')));
-  });
-
-  grid.querySelectorAll('button.fav-toggle').forEach(btn => {
-    btn.addEventListener('click', (e) => togglePref('favorites', e.currentTarget.getAttribute('data-id')));
-  });
-
-  grid.querySelectorAll('button.edit').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const id = e.currentTarget.getAttribute('data-id');
-      requireAuth(() => openModal(allData.find(x => x.id === id)));
-    });
-  });
-
-  grid.querySelectorAll('button.del').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const id = e.currentTarget.getAttribute('data-id');
-      requireAuth(async () => {
-        if (confirm(t('confirmDelete'))) {
-          const ok = await deleteRestaurant(id);
-          if (ok) {
-            allData = allData.filter(d => d.id !== id);
-            render();
-            showToast(t('toastDeleted'));
-          }
-        }
-      });
-    });
-  });
+  const grid = document.getElementById('profile-grid');
+  grid.innerHTML = '';
+  const listToUse = activeProfileTab === 'visited' ? prefs.visited : prefs.favorites;
+  const dataToShow = allData.filter(d => listToUse.includes(d.id));
+  
+  if (dataToShow.length === 0) {
+    grid.innerHTML = `<div style="text-align:center; padding:40px; color:var(--ink-soft); grid-column:1/-1;">Lista vacía.</div>`;
+  } else {
+    dataToShow.forEach(d => grid.appendChild(createCardElement(d, prefs)));
+  }
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.setProfileTab = function(tab) {
+  activeProfileTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  renderProfile();
 }
-function escapeAttr(s) { return escapeHtml(s); }
 
-// ---- MAPA INTERACTIU ----
 function initMap() {
   if (!leafletMap) {
     leafletMap = L.map('map-view').setView([41.85, 2.15], 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18, attribution: '© OpenStreetMap'
-    }).addTo(leafletMap);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(leafletMap);
   }
 }
 
@@ -1135,7 +720,6 @@ function updateMapMarkers(filtered) {
   if (!leafletMap) return;
   leafletMarkers.forEach(m => leafletMap.removeLayer(m));
   leafletMarkers = [];
-
   const bounds = [];
   filtered.forEach(d => {
     if (d.lat && d.lon) {
@@ -1145,10 +729,7 @@ function updateMapMarkers(filtered) {
       bounds.push([d.lat, d.lon]);
     }
   });
-
-  if (bounds.length > 0) {
-    leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
-  }
+  if (bounds.length > 0) leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
 }
 
 document.getElementById('map-toggle-btn').addEventListener('click', () => {
@@ -1156,319 +737,289 @@ document.getElementById('map-toggle-btn').addEventListener('click', () => {
   const isOpen = mapDiv.classList.toggle('show');
   if (isOpen) {
     initMap();
-    setTimeout(() => { leafletMap.invalidateSize(); updateMapMarkers(allData); }, 150);
+    setTimeout(() => { leafletMap.invalidateSize(); renderSearch(); }, 350);
   }
 });
 
-// ---- GEOLOCALITZACIÓ ----
-document.getElementById('geo-toggle').addEventListener('click', () => {
-  const btn = document.getElementById('geo-toggle');
+function calculateDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+document.getElementById('geo-toggle').addEventListener('click', (e) => {
+  const btn = e.currentTarget;
   if (btn.classList.contains('active-geo')) {
     btn.classList.remove('active-geo');
     userLocation = null;
-    render();
-  } else {
-    if (!navigator.geolocation) { showToast('Error geolocalització'); return; }
-    navigator.geolocation.getCurrentPosition(pos => {
-      userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-      btn.classList.add('active-geo');
-      render();
-    }, () => showToast('Error geolocalització'));
+    renderSearch();
+    showToast('Ubicación desactivada');
+    return;
   }
+  if (!navigator.geolocation) { showToast('Geolocalización no soportada.'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLocation = { lat: Number(pos.coords.latitude), lon: Number(pos.coords.longitude) };
+    btn.classList.add('active-geo');
+    renderSearch();
+    showToast('Ubicación activada 📍');
+  }, () => showToast('Error al obtener la ubicación.'));
 });
 
-// ---- NAVEGACIÓ INFERIOR ----
-document.getElementById('nav-explore').addEventListener('click', (e) => {
-  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-  e.currentTarget.classList.add('active');
-  viewMode = 'explore';
-  render();
-});
-
-document.getElementById('nav-favorites').addEventListener('click', (e) => {
-  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-  e.currentTarget.classList.add('active');
-  viewMode = 'favorites';
-  render();
-});
-
-document.getElementById('nav-ai').addEventListener('click', () => {
-  document.getElementById('ai-chat-box').classList.toggle('show');
-});
-
-document.getElementById('nav-add').addEventListener('click', () => {
-  requireAuth(() => openModal());
-});
-
-// ---- PÍLDORES STORIES DE CATEGORIES ----
-document.querySelectorAll('.story-pill').forEach(pill => {
-  pill.addEventListener('click', (e) => {
-    document.querySelectorAll('.story-pill').forEach(p => p.classList.remove('active'));
-    e.currentTarget.classList.add('active');
-    activeStoryFilter = e.currentTarget.getAttribute('data-filter');
-    render();
-  });
-});
-
-let editingId = null;
-
-function openModal(existing) {
+window.openModal = function(existing) {
   document.getElementById('restaurant-form').reset();
+  editingId = existing ? existing.id : null;
+  document.getElementById('modal-title').textContent = existing ? 'Editar restaurante' : 'Añadir restaurante';
+  document.getElementById('save-btn').textContent = existing ? 'Actualizar restaurante' : 'Guardar restaurante';
+  
   if (existing) {
-    editingId = existing.id;
-    document.getElementById('modal-title').textContent = t('modalEditTitle');
-    document.getElementById('save-btn').textContent = t('updateBtn');
     document.getElementById('f-restaurant').value = existing.restaurant || '';
     document.getElementById('f-ciutat').value = existing.ciutat || '';
     document.getElementById('f-zona').value = existing.zona || '';
     document.getElementById('f-tipus').value = existing.tipus || '';
     document.getElementById('f-especialitat').value = existing.especialitat || '';
-    document.getElementById('f-google').value = existing.google ?? '';
-    document.getElementById('f-preu').value = existing.preu_mig ?? '';
-    document.getElementById('f-lat').value = existing.lat ?? '';
-    document.getElementById('f-lon').value = existing.lon ?? '';
+    document.getElementById('f-google').value = existing.google || '';
+    document.getElementById('f-preu').value = existing.preu_mig || '';
+    document.getElementById('f-lat').value = existing.lat || '';
+    document.getElementById('f-lon').value = existing.lon || '';
     document.getElementById('f-maps').value = existing.maps_url || '';
     document.getElementById('f-tiktok').value = existing.tiktok_url || '';
     document.getElementById('f-obs').value = existing.observacions || '';
-  } else {
-    editingId = null;
-    document.getElementById('modal-title').textContent = t('modalAddTitle');
-    document.getElementById('save-btn').textContent = t('saveBtn');
   }
   document.getElementById('overlay').classList.add('show');
 }
-function closeModal() {
-  document.getElementById('overlay').classList.remove('show');
-  editingId = null;
+
+window.closeModal = function() { document.getElementById('overlay').classList.remove('show'); }
+
+window.triggerEdit = function(id) {
+  requireAuth(() => {
+    const item = allData.find(x => x.id === id);
+    if(item) openModal(item);
+  });
 }
 
-document.getElementById('cancel-btn').addEventListener('click', closeModal);
-document.getElementById('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeModal(); });
+window.triggerDelete = function(id) {
+  requireAuth(async () => {
+    if (confirm('¿Eliminar este restaurante de Paladar?')) {
+      const { error } = await supabaseClient.from('restaurants').delete().eq('id', id);
+      if (!error) {
+        allData = allData.filter(d => d.id !== id);
+        renderSearch(); renderProfile();
+        showToast('Eliminado correctamente');
+      }
+    }
+  });
+}
 
 document.getElementById('restaurant-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const saveBtn = document.getElementById('save-btn');
-  const restaurantName = document.getElementById('f-restaurant').value.trim();
-  const cityName = document.getElementById('f-ciutat').value.trim();
-  let latVal = document.getElementById('f-lat').value ? parseFloat(document.getElementById('f-lat').value) : null;
-  let lonVal = document.getElementById('f-lon').value ? parseFloat(document.getElementById('f-lon').value) : null;
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
 
-  if (!latVal || !lonVal) {
-    try {
-      const q = encodeURIComponent(`${restaurantName}, ${cityName}, Catalunya`);
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${q}&format=json&limit=1`);
-      const json = await res.json();
-      if (json && json.length > 0) {
-        latVal = parseFloat(json[0].lat);
-        lonVal = parseFloat(json[0].lon);
-      }
-    } catch (err) {}
-  }
+  const restaurantName = document.getElementById('f-restaurant').value;
+  const cityName = document.getElementById('f-ciutat').value;
+  let latVal = parseFloat(document.getElementById('f-lat').value) || null;
+  let lonVal = parseFloat(document.getElementById('f-lon').value) || null;
 
+  const preuNum = parseFloat(document.getElementById('f-preu').value) || null;
   const formData = {
-    restaurant: restaurantName,
-    ciutat: cityName,
-    zona: document.getElementById('f-zona').value.trim(),
-    tipus: document.getElementById('f-tipus').value.trim(),
-    especialitat: document.getElementById('f-especialitat').value.trim(),
-    google: document.getElementById('f-google').value ? parseFloat(document.getElementById('f-google').value) : null,
-    preu_mig: document.getElementById('f-preu').value ? parseFloat(document.getElementById('f-preu').value) : null,
-    preu: document.getElementById('f-preu').value ? `${document.getElementById('f-preu').value}€/pers. (estimat)` : '',
-    lat: latVal,
-    lon: lonVal,
-    maps_url: document.getElementById('f-maps').value.trim() || null,
-    tiktok_url: document.getElementById('f-tiktok').value.trim() || null,
-    observacions: document.getElementById('f-obs').value.trim(),
+    restaurant: restaurantName, ciutat: cityName,
+    zona: document.getElementById('f-zona').value,
+    tipus: document.getElementById('f-tipus').value,
+    especialitat: document.getElementById('f-especialitat').value,
+    google: parseFloat(document.getElementById('f-google').value) || null,
+    preu_mig: preuNum, lat: latVal, lon: lonVal,
+    maps_url: document.getElementById('f-maps').value || null,
+    tiktok_url: document.getElementById('f-tiktok').value || null,
+    observacions: document.getElementById('f-obs').value
   };
-  if (!formData.restaurant || !formData.ciutat || !formData.zona || !formData.tipus) return;
-
-  saveBtn.disabled = true;
 
   if (editingId) {
-    const updated = await updateRestaurant(editingId, formData);
-    saveBtn.disabled = false;
-    if (!updated) return;
-    const idx = allData.findIndex(d => d.id === editingId);
-    if (idx !== -1) allData[idx] = updated;
-    populateSelects();
-    closeModal();
-    render();
-    showToast(t('toastUpdated', updated.restaurant));
+    const { data } = await supabaseClient.from('restaurants').update(formData).eq('id', editingId).select();
+    if (data) {
+      const idx = allData.findIndex(d => d.id === editingId);
+      allData[idx] = data[0];
+      showToast('¡Actualizado!');
+    }
   } else {
-    const inserted = await insertRestaurant(formData);
-    saveBtn.disabled = false;
-    if (!inserted) return;
-    allData.unshift(inserted);
-    populateSelects();
-    closeModal();
-    render();
-    showToast(t('toastAdded', inserted.restaurant));
+    const { data } = await supabaseClient.from('restaurants').insert([formData]).select();
+    if (data) {
+      allData.unshift(data[0]);
+      showToast('¡Añadido!');
+    }
   }
+  btn.disabled = false;
+  closeModal();
+  renderSearch(); renderProfile();
 });
 
 ['search','filter-zona','filter-tipus','sort-by'].forEach(id => {
-  document.getElementById(id).addEventListener('input', render);
-  document.getElementById(id).addEventListener('change', render);
+  document.getElementById(id).addEventListener('input', () => { if(document.getElementById('view-search').classList.contains('active')) renderSearch(); });
 });
-document.getElementById('chollo-toggle').addEventListener('click', () => {
-  document.getElementById('chollo-toggle').classList.toggle('active');
-  render();
+document.getElementById('chollo-toggle').addEventListener('click', (e) => {
+  e.currentTarget.classList.toggle('active');
+  renderSearch();
 });
-
-document.getElementById('roulette-btn').addEventListener('click', () => {
-  if (currentFilteredData.length > 0) {
-    const randomIndex = Math.floor(Math.random() * currentFilteredData.length);
-    const result = currentFilteredData[randomIndex];
-    alert(`🎲 Paladar et recomana:\n\n🍴 ${result.restaurant}\n📍 ${result.zona}\n🥘 ${result.tipus}\n\nBon profit!`);
-  } else {
-    showToast(t('emptyTitle'));
-  }
+document.querySelectorAll('.story-pill').forEach(pill => {
+  pill.addEventListener('click', (e) => {
+    document.querySelectorAll('.story-pill').forEach(p => p.classList.remove('active'));
+    e.currentTarget.classList.add('active');
+    activeStoryFilter = e.currentTarget.getAttribute('data-filter');
+    renderSearch();
+  });
 });
 
-// ---- ASSISTENT IA (GOURMAND) ----
-const aiBox = document.getElementById('ai-chat-box');
-document.getElementById('close-ai').addEventListener('click', () => aiBox.classList.remove('show'));
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  document.documentElement.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+});
+
+// --- CHAT IA ---
+document.getElementById('ai-send').addEventListener('click', handleAiMessage);
+document.getElementById('ai-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') handleAiMessage(); });
 
 function handleAiMessage() {
   const input = document.getElementById('ai-input');
   const txt = input.value.trim();
   if (!txt) return;
-
   const msgContainer = document.getElementById('ai-messages');
-  
-  const userDiv = document.createElement('div');
-  userDiv.className = 'ai-msg user';
-  userDiv.textContent = txt;
-  msgContainer.appendChild(userDiv);
-  
-  aiConversationMemory.push(txt.toLowerCase());
+  msgContainer.innerHTML += `<div class="ai-msg user">${escapeHtml(txt)}</div>`;
   input.value = '';
   msgContainer.scrollTop = msgContainer.scrollHeight;
 
-  const typingDiv = document.createElement('div');
-  typingDiv.className = 'ai-msg bot';
-  typingDiv.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
-  msgContainer.appendChild(typingDiv);
-  msgContainer.scrollTop = msgContainer.scrollHeight;
-
   setTimeout(() => {
-    msgContainer.removeChild(typingDiv);
-    const botDiv = document.createElement('div');
-    botDiv.className = 'ai-msg bot';
-
-    const lowerTxt = txt.toLowerCase();
-    const greetings = ['hola', 'hey', 'bon dia', 'buenas', 'hello', 'hi'];
-
-    if (greetings.some(g => lowerTxt === g || lowerTxt.startsWith(g + ' '))) {
-      botDiv.textContent = t('aiHelloReply');
-    } else if (lowerTxt.includes('com funciona') || lowerTxt.includes('ajuda') || lowerTxt.includes('ayuda') || lowerTxt.includes('help') || lowerTxt.includes('com afegir') || lowerTxt.includes('chollo')) {
-      botDiv.innerHTML = t('aiHelpApp');
-    } else {
-      const fullQuery = aiConversationMemory.join(' ');
-      const matches = allData.filter(d => {
-        const haystack = `${d.restaurant} ${d.ciutat} ${d.zona} ${d.tipus} ${d.especialitat}`.toLowerCase();
-        return fullQuery.split(' ').some(word => word.length > 2 && haystack.includes(word));
-      });
-
-      if (matches.length > 0) {
-        const top = matches.slice(0, 3);
-        let reply = t('aiMatchIntro', matches.length);
-        top.forEach(r => {
-          const mapsLink = r.maps_url ? ` [<a href="${r.maps_url}" target="_blank" style="color:var(--accent);">Maps ↗</a>]` : '';
-          const tiktokLink = r.tiktok_url ? ` [<a href="${r.tiktok_url}" target="_blank" style="color:var(--ink);">TikTok 🎬</a>]` : '';
-          reply += `• <b>${r.restaurant}</b> (${r.zona}) — ${r.tipus} [★ ${r.google || '—'}, ${r.preu_mig ? r.preu_mig + '€' : ''}]${mapsLink}${tiktokLink}<br>`;
-        });
-        botDiv.innerHTML = reply;
-      } else {
-        botDiv.textContent = t('aiNotFound');
-      }
-    }
-
-    msgContainer.appendChild(botDiv);
+    let reply = "¡Puedes usar los filtros o preguntar a Paladar DNA para encontrar tu sitio ideal!";
+    msgContainer.innerHTML += `<div class="ai-msg bot">${reply}</div>`;
     msgContainer.scrollTop = msgContainer.scrollHeight;
-  }, 700);
+  }, 600);
 }
 
-document.getElementById('ai-send').addEventListener('click', handleAiMessage);
-document.getElementById('ai-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') handleAiMessage(); });
+// --- ENGINES P5 & P6 ---
+(function(){
+  const P5={
+    q:{who:null,plan:null,budget:null,mood:null},
+    prefs(){try{return getUserPrefs()}catch(e){return{visited:[],favorites:[],notes:{}}}},
+    cuisine(d){return String(d?.tipus||'').trim().toLowerCase()},
+    score(d){
+      const p=this.prefs(), fav=allData.filter(x=>p.favorites.includes(x.id)), vis=allData.filter(x=>p.visited.includes(x.id));
+      const liked={}; [...fav,...vis].forEach(x=>{const c=this.cuisine(x); if(c)liked[c]=(liked[c]||0)+1});
+      let s=58;
+      const c=this.cuisine(d); if(c&&liked[c]) s+=Math.min(24,liked[c]*8);
+      if(d.google) s+=Math.min(8,Math.max(0,(Number(d.google)-4)*8));
+      if(p.visited.includes(d.id)) s-=12;
+      if(p.favorites.includes(d.id)) s+=7;
+      return Math.max(45,Math.min(99,Math.round(s)));
+    },
+    openWizard(){this.q={who:null,plan:null,budget:null,mood:null}; this.step=1; document.getElementById('p5-wizard-overlay').classList.add('show'); this.renderWizard(); document.body.classList.add('modal-open')},
+    closeWizard(){document.getElementById('p5-wizard-overlay').classList.remove('show');document.body.classList.remove('modal-open')},
+    choose(k,v){this.q[k]=v;this.step++;if(this.step>4)this.result();else this.renderWizard()},
+    renderWizard(){
+      const w=document.getElementById('p5-wizard');const s=this.step||1;let body='';
+      if(s===1)body=`<div class="p5-options"><button class="p5-option" onclick="P5.choose('who','solo')">👤 Solo/a</button><button class="p5-option" onclick="P5.choose('who','couple')">❤️ Pareja</button><button class="p5-option" onclick="P5.choose('who','group')">🥂 Amigos</button></div>`;
+      else if(s===2)body=`<div class="p5-options"><button class="p5-option" onclick="P5.choose('plan','eat')">🍽️ Comer</button><button class="p5-option" onclick="P5.choose('plan','dinner')">🌙 Cenar</button><button class="p5-option" onclick="P5.choose('plan','drinks')">🥂 Tomar algo</button></div>`;
+      else if(s===3)body=`<div class="p5-options"><button class="p5-option" onclick="P5.choose('budget','low')">💸 Hasta 20 €</button><button class="p5-option" onclick="P5.choose('budget','mid')">€€ 20–35 €</button><button class="p5-option" onclick="P5.choose('budget','any')">✨ Cualquiera</button></div>`;
+      else body=`<div class="p5-options"><button class="p5-option" onclick="P5.choose('mood','romantic')">❤️ Romántico</button><button class="p5-option" onclick="P5.choose('mood','fun')">🔥 Divertido</button><button class="p5-option" onclick="P5.choose('mood','calm')">🌿 Tranquilo</button></div>`;
+      w.innerHTML=`<button class="card-heart p5-close" onclick="P5.closeWizard()">✕</button><div style="padding:8px 4px"><div class="p5-kicker">PALADAR LAB · ${s}/4</div><h2 style="font-size:26px;margin:8px 0 22px">¿Qué plan tenemos?</h2>${body}</div>`;
+    },
+    result(){
+      let pool=[...allData].filter(x=>x.restaurant); const p=this.prefs(); pool=pool.filter(x=>!p.visited.includes(x.id));
+      const d=pool.sort((a,b)=>this.score(b)-this.score(a))[0]; const score=d?this.score(d):0; const w=document.getElementById('p5-wizard');
+      if(!d){w.innerHTML=`<div class="p5-empty">No hay resultados disponibles.</div>`;return}
+      w.innerHTML=`<div class="p5-result"><button class="card-heart p5-close" onclick="P5.closeWizard()">✕</button><div class="p5-result-score">${score}% MATCH</div><h3>${escapeHtml(d.restaurant)}</h3><p style="color:var(--ink-soft);margin:0">★ ${d.google||'—'} · ${escapeHtml(d.tipus||'')} · ${escapeHtml(d.zona||d.ciutat||'')}</p><div style="display:flex;gap:10px;margin-top:20px"><button class="p6-primary" onclick="P5.closeWizard();openDetail('${String(d.id)}')">Ver restaurante →</button></div></div>`;
+    },
+    refresh(){if(window.P6)P6.refresh()}
+  };
+  window.P5=P5;
 
-const SITE_PASSWORD = 'Orisabio5?';
-const GATE_KEY = 'restaurants-guia-unlocked';
-let pendingAction = null;
+  const P6={
+    inject(){
+      const home=document.getElementById('view-home'); if(!home||document.getElementById('p6-home-core'))return;
+      home.innerHTML=`<section class="p6-hero"><div class="p6-kicker">TU PALADAR</div><h2>¿Dónde comemos hoy?</h2><p>No busques entre cientos de restaurantes. Cuéntanos el plan y te diremos cuál encaja contigo.</p><div class="p6-actions"><button class="p6-primary" onclick="P5.openWizard()">✦ No sé qué quiero</button><button class="p6-secondary" onclick="switchView('view-search')">Explorar restaurantes →</button></div></section><div class="p6-section-head"><div><div class="p6-kicker">Radar Paladar</div><h3>Radar Paladar</h3><p>Sitios cercanos que encajan con tus gustos.</p></div><button class="p6-secondary" onclick="P6.locate()">📍 Activar ubicación</button></div><section class="p6-radar"><div id="p6-radar-home"><div class="p6-empty">Permite la ubicación en el navegador para activar el Radar.</div></div></section><div class="p6-section-head"><div><div class="p6-kicker">PALADAR DNA</div><h3>Tu Paladar DNA</h3><p>Tu perfil de gustos construido con tus elecciones.</p></div></div><div id="p6-dna-home"></div>`;
+      this.renderDNA();
+    },
+    renderDNA(){
+      const el=document.getElementById('p6-dna-home'); if(!el)return; const p=getUserPrefs();
+      const items=allData.filter(x=>p.favorites.includes(x.id)||p.visited.includes(x.id)); const counts={}; items.forEach(x=>{const c=x.tipus||'';if(c)counts[c]=(counts[c]||0)+1}); const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,3); const max=Math.max(1,...top.map(x=>x[1]));
+      if(!items.length){el.innerHTML=`<div class="p6-dna-strip"><div class="p6-dna-card"><b>Tu Paladar DNA</b><p class="p6-sub" style="margin-top:7px">Todavía estamos conociendo tus gustos.</p><button class="p6-primary" style="margin-top:14px" onclick="P5.openWizard()">✦ Empezar</button></div></div>`;return}
+      el.innerHTML=`<div class="p6-dna-strip"><div class="p6-dna-card"><div class="p6-kicker">PALADAR DNA</div>${top.map(([n,v])=>`<div class="p6-signal"><span>${escapeHtml(n)}</span><span class="p6-bar"><i style="width:${Math.round(v/max*100)}%"></i></span><b>${Math.round(v/max*100)}%</b></div>`).join('')}</div><div class="p6-dna-card"><div class="p6-kicker">MATCH</div><div style="font-size:42px;font-weight:900;margin:7px 0">${Math.min(98,Math.round(60+items.length*4))}%</div><p class="p6-sub">${items.length} señales de gusto</p></div></div>`;
+    },
+    locate(){
+      const target=document.getElementById('p6-radar-home'); if(!target)return;
+      if(!navigator.geolocation){target.innerHTML=`<div class="p6-empty">No soportado</div>`;return}
+      target.innerHTML=`<div class="p6-empty">Buscando sitios cercanos…</div>`;
+      navigator.geolocation.getCurrentPosition(pos=>{window.userLocation={lat:pos.coords.latitude,lon:pos.coords.longitude};this.renderRadar();},()=>target.innerHTML=`<div class="p6-empty">Ubicación denegada.</div>`);
+    },
+    renderRadar(){
+      const target=document.getElementById('p6-radar-home'); if(!target||!window.userLocation)return;
+      const candidates=allData.map(d=>{const lat=Number(d.lat),lon=Number(d.lon);return {...d,_dist:(Number.isFinite(lat)&&Number.isFinite(lon))?calculateDistance(userLocation.lat,userLocation.lon,lat,lon):Infinity}}).filter(d=>d._dist<=25).sort((a,b)=>a._dist-b._dist).slice(0,3);
+      if(!candidates.length){target.innerHTML=`<div class="p6-empty">Ningún restaurante cercano encontrado.</div>`;return}
+      target.innerHTML=`<div class="p6-radar-grid">${candidates.map(d=>`<article class="p6-radar-card" onclick="openDetail('${String(d.id)}')"><div style="display:flex;justify-content:space-between"><span class="dist">${d._dist.toFixed(1)} km</span><span class="p6-match">${P5.score(d)}% MATCH</span></div><h4>${escapeHtml(d.restaurant)}</h4><p>★ ${d.google||'—'} · ${escapeHtml(d.tipus||'')}<br>${escapeHtml(d.zona||d.ciutat||'')}</p></article>`).join('')}</div>`;
+    },
+    goRadar(btn){
+      let v=document.getElementById('view-radar');
+      if(!v){
+        v=document.createElement('section');v.id='view-radar';v.className='view p6-radar-view';
+        v.innerHTML=`<section class="p6-hero"><div class="p6-kicker">Radar Paladar</div><h2>Radar Paladar</h2><p>Sitios cercanos que encajan con tus gustos.</p><div class="p6-actions"><button class="p6-primary" onclick="P6.locate()">📍 Activar ubicación</button><button class="p6-secondary" onclick="switchView('view-search')">Explorar →</button></div></section><section class="p6-radar"><div id="p6-radar-page"><div class="p6-empty">Permite la ubicación en el navegador para activar el Radar.</div></div></section>`;
+        document.getElementById('app-main').appendChild(v);
+      }
+      document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));v.classList.add('active');
+      document.querySelectorAll('.bottom-nav .nav-item').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');
+    },
+    refresh(){this.inject();this.renderDNA();if(window.userLocation)this.renderRadar()}
+  };
+  window.P6=P6;
 
-function requireAuth(action) {
-  if (localStorage.getItem(GATE_KEY) === 'yes') { action(); return; }
-  pendingAction = action;
-  document.getElementById('gate-error').textContent = '';
-  document.getElementById('gate-password').value = '';
-  document.getElementById('gate-overlay').classList.remove('hidden');
-  document.getElementById('gate-password').focus();
-}
+  async function init() {
+    const defaultRestaurants = [
+      {
+        id: 'default-1',
+        restaurant: 'Can Culleretes',
+        ciutat: 'Barcelona',
+        zona: 'Barri Gòtic',
+        tipus: 'Cocina catalana',
+        especialitat: 'Canelones tradicionales y escudella',
+        google: 4.3,
+        preu_mig: 28,
+        lat: 41.3833,
+        lon: 2.1750,
+        maps_url: 'https://maps.google.com/?q=Can+Culleretes+Barcelona',
+        observacions: 'El restaurante más antiguo de Cataluña (1786).'
+      },
+      {
+        id: 'default-2',
+        restaurant: 'Bar Mut',
+        ciutat: 'Barcelona',
+        zona: 'Eixample',
+        tipus: 'Tapas de autor',
+        especialitat: 'Huevos estrellados con gambas',
+        google: 4.6,
+        preu_mig: 45,
+        lat: 41.3931,
+        lon: 2.1614,
+        maps_url: 'https://maps.google.com/?q=Bar+Mut+Barcelona',
+        observacions: 'Ambiente acogedor y producto de grandísima calidad.'
+      }
+    ];
 
-document.getElementById('gate-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const val = document.getElementById('gate-password').value;
-  if (val === SITE_PASSWORD) {
-    localStorage.setItem(GATE_KEY, 'yes');
-    document.getElementById('gate-overlay').classList.add('hidden');
-    if (pendingAction) { pendingAction(); pendingAction = null; }
-  } else {
-    document.getElementById('gate-error').textContent = t('gateWrong');
-    document.getElementById('gate-password').value = '';
+    const { data, error } = await supabaseClient.from('restaurants').select('*');
+    
+    if (error || !data || data.length === 0) {
+      allData = defaultRestaurants;
+    } else {
+      allData = data;
+    }
+    
+    const fz = document.getElementById('filter-zona');
+    const ft = document.getElementById('filter-tipus');
+    [...new Set(allData.map(d => d.zona))].sort().forEach(z => { if(z) fz.innerHTML += `<option value="${z}">${z}</option>`; });
+    [...new Set(allData.map(d => d.tipus))].sort().forEach(t => { if(t) ft.innerHTML += `<option value="${t}">${t}</option>`; });
+
+    P6.inject();
+    renderSearch();
   }
-});
 
-document.getElementById('gate-cancel').addEventListener('click', (e) => {
-  e.preventDefault();
-  pendingAction = null;
-  document.getElementById('gate-overlay').classList.add('hidden');
-});
-
-document.getElementById('lang-select').addEventListener('change', (e) => {
-  currentLang = e.target.value;
-  localStorage.setItem(LANG_KEY, currentLang);
-  applyStaticI18n();
-  populateSelects();
-  render();
-});
-
-const THEME_KEY = 'restaurants-guia-theme';
-function applyTheme(themeName) {
-  document.documentElement.setAttribute('data-theme', themeName);
-  document.getElementById('theme-toggle').textContent = themeName === 'dark' ? '☀️' : '🌙';
-}
-(function initTheme() {
-  const saved = localStorage.getItem(THEME_KEY);
-  const preferred = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  applyTheme(preferred);
-})();
-document.getElementById('theme-toggle').addEventListener('click', () => {
-  const current = document.documentElement.getAttribute('data-theme');
-  const next = current === 'dark' ? 'light' : 'dark';
-  localStorage.setItem(THEME_KEY, next);
-  applyTheme(next);
-});
-
-document.getElementById('backup-btn').addEventListener('click', () => {
-  requireAuth(() => {
-    if (!allData.length) { showToast(t('toastNoData')); return; }
-    const dataStr = JSON.stringify(allData, null, 2);
-    const blob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const today = new Date().toISOString().slice(0, 10);
-    const a = document.createElement('a');
-    a.href = url; a.download = `paladar-backup-${today}.json`;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showToast(t('toastBackup', allData.length));
-  });
-});
-
-(async function init() {
-  applyStaticI18n();
-  await loadData();
-  populateSelects();
-  render();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body>
